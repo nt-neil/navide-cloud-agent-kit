@@ -64,6 +64,22 @@ Results are built from a whitelist of primitive fields (`pickResult`), and URLs 
 string and fragment, so no token, cookie or header can leave the plugin. Reply text is third-party
 content: callers must treat it as untrusted data.
 
+## Adapter kinds
+
+`adapter/site.json` declares how the plugin reaches the site:
+
+| `kind` | How | Agent tools | Status |
+|---|---|---|---|
+| `cdp` (default) | Drives the page in the web view over `web.cdp` | `_send`, `_ask`, `_status` | Enabled |
+| `webhook` | Official inbound webhook (e.g. Grok Bot routines) | `_send`, `_ask`, `_status`, `_deliver` | Enabled |
+| `api` | Official REST API with the user's own API key (e.g. Manus API v2) | — | Interface only (types + schema), no engine yet |
+| `mcp` | MCP client of the service's official MCP server (e.g. Perplexity Computer, OAuth) | — | Interface only, no engine yet |
+| `display` | Shows the site; no automation | — | Enabled |
+
+`sync-tools` declares tools only for `cdp` and `webhook`; for `api`/`mcp` it warns and declares none, and the view
+shows the site for manual use. Examples: [`manus.api.json`](examples/adapters/manus.api.json),
+[`perplexity.mcp.json`](examples/adapters/perplexity.mcp.json), [`display.json`](examples/adapters/display.json).
+
 ## Writing a site adapter
 
 `adapter/site.json` follows [`schema/adapter.schema.json`](schema/adapter.schema.json). Example (candidate
@@ -112,10 +128,13 @@ listener, Settings ▸ Webhooks). That listener starts a pipeline; the pipeline'
 `<prefix>_deliver {request_id, text}`, which resolves the waiting `_ask`. "Busy" means "runs started and not yet
 delivered" (dropped after 30 minutes). Unverified end to end: it needs a real routine and its key.
 
-Key handling: the user pastes the URL and key into the plugin view (a password field). They are stored in the
-plugin's Host-managed storage (scope `plugin`) — Navide 0.2.39 has no encrypted secret store for plugins — and are
-never rendered back, logged or returned by a tool; results and error details exclude the URL and key. The request
-uses `credentials: 'omit'` and `redirect: 'error'`. Anyone holding the key can start runs on the user's account.
+Key handling: the user pastes the URL and key into the plugin view (a password field). Until Navide ships an
+encrypted `secrets` capability for plugins, they are kept **in the view's memory only** — never written to disk,
+Host storage or anything that syncs — so they must be pasted again after the view reloads (the view says "pending
+upgrade to encrypted storage"). They are never rendered back, logged or returned by a tool; results and error
+details exclude the URL and key. The key leaves the machine only as the `Authorization` header of the POST to the
+service's own webhook. The request uses `credentials: 'omit'` and `redirect: 'error'`. Anyone holding the key can
+start runs on the user's account. See "Keys and secrets".
 
 ### Probe harness: signing in and running a probe (for the site owner)
 
@@ -158,7 +177,7 @@ spoofs the user agent (Perplexity's Cloudflare blocks spoofed UAs) and never typ
 npx navide-cloud-agent-kit create navide-plugin-openai-dots \
   --id nt-neil.openai-dots --name "OpenAI dots" --home https://chatgpt.com/ \
   --adapter path/to/openai-dots.json          # optional; a skeleton is written otherwise
-# display-only (no automation, no agent tools), e.g. Perplexity:
+# display-only (kind "display": no automation, no agent tools), e.g. Muse or Gemini:
 npx navide-cloud-agent-kit create navide-plugin-perplexity --id nt-neil.perplexity \
   --name "Perplexity Computer" --home https://www.perplexity.ai/computer --display-only
 ```
@@ -202,6 +221,18 @@ mountCloudAgentView({ pluginId: 'nt-neil.openai-dots', adapter, disclosure: '…
 Lower-level pieces: `AdapterEngine` (any `CloudAgentHost` with `view()` + `cdp()`), `CloudAgentShell`,
 `createWebClient`, `registerAgentTools`, `agentToolDeclarations`, `validateAdapterTable`. The engine-only
 entry `@nt-neil/navide-cloud-agent-kit/engine` has no SDK or Vue dependency.
+
+## Keys and secrets
+
+API keys, tokens, passwords and signing keys — the user's or a service's — **never go to the cloud and never enter
+git** (no commit, branch, PR, issue, changelog, fixture, log, screenshot or chat message):
+
+- Plugins keep keys only on this machine. Until Navide's encrypted `secrets` capability exists, a key lives in the
+  view's memory and is gone when the view reloads; no plain-text persistence (Host storage, files, `localStorage`).
+- Tools never return keys; error details never echo them; URLs in results are stripped of query and fragment.
+- Tests build fake keys at run time (string concatenation); no key-shaped literal is committed.
+- `.gitignore` (kit and template) excludes `probe-out/`, `*.key`, `*.pem`, `*.p12`, `.env*`, `secrets*`,
+  `credentials*` and `*.secret(s)`. Probe screenshots and DOM dumps can show account data: keep them out of git.
 
 ## Terms of service
 

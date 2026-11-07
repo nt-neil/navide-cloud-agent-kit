@@ -1,6 +1,7 @@
 import Ajv2020 from 'ajv/dist/2020.js'
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { kindServesTools } from '../src/adapter/types.js'
 import { validateAdapterTable } from '../src/adapter/validate.js'
 import { TABLE } from './fixtures/fakeSite.js'
 
@@ -23,6 +24,32 @@ const invalid: Array<[string, unknown]> = [
   ['quietMs too small', { ...BASE, done: { quietMs: 10 } }],
   ['version 2', { ...BASE, version: 2 }],
 ]
+
+const read = (f: string) => JSON.parse(readFileSync(new URL(`../examples/adapters/${f}`, import.meta.url), 'utf8'))
+const API = read('manus.api.json')
+const MCP = read('perplexity.mcp.json')
+const DISPLAY = read('display.json')
+const kindInvalid: Array<[string, unknown]> = [
+  ['unknown kind', { ...DISPLAY, kind: 'scrape' }],
+  ['display with a composer', { ...DISPLAY, composer: { selector: '#a', kind: 'textarea' } }],
+  ['api over http', { ...API, api: { ...API.api, baseUrl: 'http://api.manus.ai' } }],
+  ['api without create', { ...API, api: { ...API.api, operations: { status: API.api.operations.status } } }],
+  ['api bad header', { ...API, api: { ...API.api, auth: { header: 'x key' } } }],
+  ['api path without slash', { ...API, api: { ...API.api, operations: { create: { method: 'POST', path: 'v2/task.create' } } } }],
+  ['mcp basic auth', { ...MCP, mcp: { ...MCP.mcp, auth: 'basic' } }],
+  ['mcp without send tool', { ...MCP, mcp: { ...MCP.mcp, tools: {} } }],
+]
+
+describe('adapter kinds', () => {
+  it.each(kindInvalid)('rejects %s in both validators', (_n, t) => {
+    const clean = JSON.parse(JSON.stringify(t))
+    expect(validateAdapterTable(clean).length).toBeGreaterThan(0)
+    expect(schemaValid(clean)).toBe(false)
+  })
+  it('serves tools only for cdp and webhook', () => {
+    expect([TABLE, read('grok-bot.webhook.json'), API, MCP, DISPLAY].map((t) => kindServesTools(t))).toEqual([true, true, false, false, false])
+  })
+})
 
 describe('adapter table validation', () => {
   it('accepts every example table and the harness fixture in both validators', () => {

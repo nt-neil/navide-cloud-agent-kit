@@ -2,13 +2,22 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/nt-neil/navide-cloud-agent-kit/schema/adapter.schema.json",
   "title": "Navide cloud agent adapter table",
-  "description": "kind \"cdp\" (default) drives the page over web.cdp; kind \"webhook\" posts to the service's official inbound webhook.",
+  "description": "kind: cdp (default, drives the page over web.cdp), webhook (official inbound webhook), api (official REST API, interface only), mcp (official MCP server, interface only), display (show the site only, no tools).",
   "oneOf": [
     {
       "$ref": "#/$defs/cdpTable"
     },
     {
       "$ref": "#/$defs/webhookTable"
+    },
+    {
+      "$ref": "#/$defs/apiTable"
+    },
+    {
+      "$ref": "#/$defs/mcpTable"
+    },
+    {
+      "$ref": "#/$defs/displayTable"
     }
   ],
   "$defs": {
@@ -417,6 +426,478 @@
               "maximum": 100000
             }
           }
+        }
+      }
+    },
+    "field": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "apiOperation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "path"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "GET",
+            "POST"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/",
+          "maxLength": 256
+        },
+        "textField": {
+          "$ref": "#/$defs/field"
+        },
+        "threadField": {
+          "$ref": "#/$defs/field"
+        }
+      }
+    },
+    "apiTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "site",
+        "api"
+      ],
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "version": {
+          "const": 1
+        },
+        "site": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "home",
+            "hosts"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "home": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "hosts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+              }
+            }
+          }
+        },
+        "signedOut": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "urlPatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            },
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            }
+          }
+        },
+        "challenge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            },
+            "titlePatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            }
+          }
+        },
+        "kind": {
+          "const": "api"
+        },
+        "api": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "baseUrl",
+            "hosts",
+            "auth",
+            "operations"
+          ],
+          "properties": {
+            "baseUrl": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "hosts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+              }
+            },
+            "auth": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "header"
+              ],
+              "properties": {
+                "header": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9-]+$",
+                  "maxLength": 64
+                },
+                "scheme": {
+                  "enum": [
+                    "Bearer",
+                    "none"
+                  ]
+                },
+                "keyPattern": {
+                  "$ref": "#/$defs/pattern"
+                }
+              }
+            },
+            "operations": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "create"
+              ],
+              "properties": {
+                "create": {
+                  "$ref": "#/$defs/apiOperation"
+                },
+                "followUp": {
+                  "$ref": "#/$defs/apiOperation"
+                },
+                "status": {
+                  "$ref": "#/$defs/apiOperation"
+                },
+                "messages": {
+                  "$ref": "#/$defs/apiOperation"
+                }
+              }
+            },
+            "callback": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "signature"
+              ],
+              "properties": {
+                "register": {
+                  "$ref": "#/$defs/apiOperation"
+                },
+                "signature": {
+                  "enum": [
+                    "rsa-sha256",
+                    "hmac-sha256",
+                    "none"
+                  ]
+                },
+                "doneEvents": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "$ref": "#/$defs/field"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "perMinute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "perHour": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        }
+      }
+    },
+    "mcpTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "site",
+        "mcp"
+      ],
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "version": {
+          "const": 1
+        },
+        "site": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "home",
+            "hosts"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "home": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "hosts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+              }
+            }
+          }
+        },
+        "signedOut": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "urlPatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            },
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            }
+          }
+        },
+        "challenge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            },
+            "titlePatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            }
+          }
+        },
+        "kind": {
+          "const": "mcp"
+        },
+        "mcp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "url",
+            "hosts",
+            "auth",
+            "tools"
+          ],
+          "properties": {
+            "url": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "hosts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+              }
+            },
+            "transport": {
+              "const": "http"
+            },
+            "auth": {
+              "enum": [
+                "oauth",
+                "none"
+              ]
+            },
+            "tools": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "send"
+              ],
+              "properties": {
+                "send": {
+                  "$ref": "#/$defs/field"
+                },
+                "status": {
+                  "$ref": "#/$defs/field"
+                },
+                "cancel": {
+                  "$ref": "#/$defs/field"
+                }
+              }
+            },
+            "textArg": {
+              "$ref": "#/$defs/field"
+            },
+            "threadArg": {
+              "$ref": "#/$defs/field"
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "perMinute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "perHour": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        }
+      }
+    },
+    "displayTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "site"
+      ],
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "version": {
+          "const": 1
+        },
+        "site": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "home",
+            "hosts"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "home": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "hosts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+              }
+            }
+          }
+        },
+        "signedOut": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "urlPatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            },
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            }
+          }
+        },
+        "challenge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            },
+            "titlePatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            }
+          }
+        },
+        "kind": {
+          "const": "display"
         }
       }
     }

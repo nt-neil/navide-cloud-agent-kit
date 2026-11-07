@@ -1,7 +1,7 @@
 import { onAgentToolCall, viewReady } from '@navide/plugin-sdk'
 import { createApp, h } from 'vue'
 import { assertAdapterTable } from '../adapter/validate.js'
-import { isWebhookTable } from '../adapter/types.js'
+import { adapterKind, isCdpTable, isWebhookTable, kindServesTools } from '../adapter/types.js'
 import { AdapterEngine } from '../engine/engine.js'
 import type { SiteDriver } from '../engine/types.js'
 import { WebhookEngine } from '../engine/webhook.js'
@@ -40,13 +40,18 @@ export function mountCloudAgentView(config: CloudAgentPluginConfig) {
   const web = createWebClient()
   const host = createEngineHost(web, space)
   const webhookStore = isWebhookTable(adapter) ? createWebhookConfigStore() : undefined
-  const engine: SiteDriver = isWebhookTable(adapter) ? new WebhookEngine(adapter, webhookStore!) : new AdapterEngine(adapter, host)
-  const tools = config.tools !== false
+  const engine: SiteDriver = isWebhookTable(adapter)
+    ? new WebhookEngine(adapter, webhookStore!)
+    : isCdpTable(adapter)
+      ? new AdapterEngine(adapter, host)
+      : inertDriver()
+  // display: never automates. api / mcp: interface only in this kit version, so no tools yet.
+  const tools = config.tools !== false && kindServesTools(adapter)
   const names = agentToolDeclarations({
     pluginId: config.pluginId,
     view: config.view ?? 'main',
     siteName: adapter.site.name,
-    kind: isWebhookTable(adapter) ? 'webhook' : 'cdp',
+    kind: adapterKind(adapter) === 'webhook' ? 'webhook' : 'cdp',
     replyMode: isWebhookTable(adapter) ? adapter.reply?.mode : undefined,
   }).map((d) => d.name)
   const disposeTools = tools
@@ -76,5 +81,17 @@ export function mountCloudAgentView(config: CloudAgentPluginConfig) {
       disposeTools()
       app.unmount()
     },
+  }
+}
+
+/** Driver for kinds that serve no tools (display, and api/mcp until they are implemented). */
+function inertDriver(): SiteDriver {
+  return {
+    busy: false,
+    partial: '',
+    status: async () => ({ ok: true, state: 'unknown', url: '' }),
+    send: async () => ({ ok: false, reason: 'error', detail: 'this plugin does not automate the site', submitted: false }),
+    ask: async () => ({ ok: false, reason: 'error', detail: 'this plugin does not automate the site' }),
+    onActivity: () => () => undefined,
   }
 }

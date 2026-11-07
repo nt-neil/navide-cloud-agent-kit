@@ -9,4 +9,6 @@
 5. When a selector changes, run the kit's probe harness against the site (see the kit README, "Probe harness")
    and attach its `results.json` to the PR.
 
-Never commit credentials, cookies, `.key` files or screenshots that show account data.
+Keys never go to the cloud and never enter git: no API key, token, password or signing key in a commit, branch,
+PR, issue, changelog, test fixture, log, screenshot or chat message. Tests build fake keys at run time. Do not
+commit cookies, `probe-out/` output or screenshots that show account data.

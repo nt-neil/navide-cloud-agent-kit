@@ -1,26 +1,26 @@
-import { createPluginCapabilityClient, createPluginSettingsStore } from '@navide/plugin-sdk'
 import type { WebhookConfig, WebhookConfigStore } from '../engine/webhook.js'
 
-const KEY = 'cloud-agent-kit.webhook'
-
 /**
- * Keeps the pasted webhook URL/key in the plugin's Host-managed storage (scope "plugin").
- * Navide 0.2.39 offers plugins no encrypted secret store, so this is plain Host storage, readable
- * only by this plugin; the view never renders the key back and no tool returns it.
+ * Holds the pasted webhook URL/key in this view's memory only. They are never written to disk,
+ * Host storage or anything that could sync off this machine: Navide 0.2.39 gives plugins no
+ * encrypted secret store yet, and plain plugin storage is not acceptable for keys. Reloading or
+ * closing the view forgets them, so the user pastes them again.
+ *
+ * Upgrade path: once the Host ships an encrypted `secrets` capability, replace this with a store
+ * backed by it (same WebhookConfigStore interface); nothing else in the kit changes.
  */
-export function createWebhookConfigStore(ctx = createPluginCapabilityClient()): WebhookConfigStore {
-  const store = createPluginSettingsStore(ctx as never, 'plugin')
+export function createWebhookConfigStore(): WebhookConfigStore & { readonly persistent: false } {
+  let value: WebhookConfig | null = null
   return {
+    persistent: false,
     async load() {
-      const v = (await store.get(KEY)) as Partial<WebhookConfig> | undefined
-      if (!v || typeof v.url !== 'string' || typeof v.key !== 'string') return null
-      return { url: v.url, key: v.key, ...(typeof v.callbackUrl === 'string' && v.callbackUrl ? { callbackUrl: v.callbackUrl } : {}) }
+      return value ? { ...value } : null
     },
     async save(c) {
-      await store.set(KEY, { url: c.url, key: c.key, ...(c.callbackUrl ? { callbackUrl: c.callbackUrl } : {}) })
+      value = { url: c.url, key: c.key, ...(c.callbackUrl ? { callbackUrl: c.callbackUrl } : {}) }
     },
     async clear() {
-      await store.delete(KEY)
+      value = null
     },
   }
 }

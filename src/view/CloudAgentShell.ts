@@ -1,5 +1,5 @@
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
-import { ADAPTER_DEFAULTS, isWebhookTable, type AdapterTable } from '../adapter/types.js'
+import { ADAPTER_DEFAULTS, adapterKind, isWebhookTable, type AdapterTable } from '../adapter/types.js'
 import type { Activity, AgentState, SiteDriver, WebViewInfo } from '../engine/types.js'
 import { validateWebhookConfig, type WebhookConfigStore } from '../engine/webhook.js'
 import { safeUrl, urlSignedOut } from '../engine/urls.js'
@@ -226,7 +226,9 @@ export const CloudAgentShell = defineComponent({
             ])
         : null
 
+      const kind = adapterKind(props.adapter)
       const hints = [
+        kind === 'api' || kind === 'mcp' ? h('div', { class: 'nca-hint nca-muted' }, t.kindPending(kind)) : null,
         hookPanel,
         confirming.value
           ? h('div', { class: 'nca-hint nca-confirm' }, [h('span', t.confirmClear), button(t.signOutClear, clear, 'danger'), button(t.cancel, () => (confirming.value = false))])

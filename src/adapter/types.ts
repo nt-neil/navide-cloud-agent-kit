@@ -113,9 +113,96 @@ export interface WebhookAdapterTable {
   }
 }
 
-export type AdapterTable = CdpAdapterTable | WebhookAdapterTable
+/**
+ * Talks to the service's official REST API with the user's own API key (e.g. Manus API v2).
+ * Interface only in this kit version: no engine yet, so a plugin with this kind ships no agent tools.
+ */
+export interface ApiAdapterTable {
+  $schema?: string
+  version: 1
+  kind: 'api'
+  site: SiteInfo
+  signedOut?: { urlPatterns?: string[]; selectors?: string[] }
+  challenge?: { selectors?: string[]; titlePatterns?: string[] }
+  api: {
+    /** e.g. https://api.manus.ai */
+    baseUrl: string
+    /** Hosts the view calls; declared as permissions.network.hosts once enabled. */
+    hosts: string[]
+    /** How the key is sent, e.g. {header: "x-manus-api-key", scheme: "none"} or {header: "Authorization", scheme: "Bearer"}. */
+    auth: { header: string; scheme?: 'Bearer' | 'none'; keyPattern?: string }
+    operations: {
+      /** Start a task with a message. */
+      create: ApiOperation
+      /** Continue a task (thread). */
+      followUp?: ApiOperation
+      /** Read a task's state. */
+      status?: ApiOperation
+      /** Read a task's messages (reply text). */
+      messages?: ApiOperation
+    }
+    /** Optional outbound notification the service offers (e.g. Manus task_stopped, RSA-SHA256 signed). */
+    callback?: { register?: ApiOperation; signature: 'rsa-sha256' | 'hmac-sha256' | 'none'; doneEvents?: string[] }
+  }
+  limits?: { perMinute?: number; perHour?: number; maxChars?: number }
+}
 
+export interface ApiOperation {
+  method: 'GET' | 'POST'
+  /** Path under baseUrl, e.g. /v2/task.create */
+  path: string
+  /** Body field carrying the message text. */
+  textField?: string
+  /** Body field carrying the task/thread id. */
+  threadField?: string
+}
+
+/**
+ * Acts as an MCP client of the service's official MCP server (e.g. Perplexity Computer, OAuth with the
+ * user's account). Interface only in this kit version: no engine yet, so no agent tools.
+ */
+export interface McpAdapterTable {
+  $schema?: string
+  version: 1
+  kind: 'mcp'
+  site: SiteInfo
+  signedOut?: { urlPatterns?: string[]; selectors?: string[] }
+  challenge?: { selectors?: string[]; titlePatterns?: string[] }
+  mcp: {
+    url: string
+    hosts: string[]
+    transport?: 'http'
+    auth: 'oauth' | 'none'
+    /** Remote tool names that back <prefix>_send/_ask (send) and _status (status). */
+    tools: { send: string; status?: string; cancel?: string }
+    /** Argument names for the message text and the thread to continue. */
+    textArg?: string
+    threadArg?: string
+  }
+  limits?: { perMinute?: number; perHour?: number; maxChars?: number }
+}
+
+/** Shows the site in the view only: no automation and no agent tools. */
+export interface DisplayAdapterTable {
+  $schema?: string
+  version: 1
+  kind: 'display'
+  site: SiteInfo
+  signedOut?: { urlPatterns?: string[]; selectors?: string[] }
+  challenge?: { selectors?: string[]; titlePatterns?: string[] }
+}
+
+export type AdapterTable = CdpAdapterTable | WebhookAdapterTable | ApiAdapterTable | McpAdapterTable | DisplayAdapterTable
+
+export const ADAPTER_KINDS = ['cdp', 'webhook', 'api', 'mcp', 'display'] as const
+export type AdapterKind = (typeof ADAPTER_KINDS)[number]
+
+export const adapterKind = (t: AdapterTable): AdapterKind => t.kind ?? 'cdp'
 export const isWebhookTable = (t: AdapterTable): t is WebhookAdapterTable => t.kind === 'webhook'
+export const isCdpTable = (t: AdapterTable): t is CdpAdapterTable => (t.kind ?? 'cdp') === 'cdp'
+/** Kinds this kit version can serve agent tools for. api and mcp are declared but not enabled yet. */
+export const ENABLED_TOOL_KINDS: readonly AdapterKind[] = ['cdp', 'webhook']
+export const kindServesTools = (t: AdapterTable): boolean => ENABLED_TOOL_KINDS.includes(adapterKind(t))
 
 export const ADAPTER_DEFAULTS = {
   quietMs: 1500,

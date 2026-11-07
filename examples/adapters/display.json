@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schema/adapter.schema.json",
+  "version": 1,
+  "kind": "display",
+  "site": { "name": "Example Agent", "home": "https://agent.example.com/", "hosts": ["agent.example.com"] },
+  "signedOut": { "urlPatterns": ["/login"] }
+}

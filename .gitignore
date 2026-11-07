@@ -1,8 +1,18 @@
 node_modules/
 dist/
-*.vsix
-*.key
-*.sig
 probe-out/
 .agent-team/
 .remember/
+# Keys and secrets never enter git (see README, "Keys and secrets")
+*.key
+*.pem
+*.p12
+*.pfx
+*.sig
+*.vsix
+.env
+.env.*
+*.secret
+*.secrets
+secrets*
+credentials*

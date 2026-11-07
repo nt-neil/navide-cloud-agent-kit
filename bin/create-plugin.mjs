@@ -3,6 +3,7 @@
 //
 //   navide-cloud-agent-kit create <dir> --id <namespace.name> --name <display name> --home <https url>
 //                                 [--hosts a.com,b.com] [--display-only] [--disclosure <text>] [--adapter <file.json>]
+//                                 (--display-only writes a kind "display" table; otherwise the adapter's kind decides)
 //                                 [--kit <npm spec>] [--sdk <npm spec>] [--contracts <npm spec>]
 //   navide-cloud-agent-kit sync-tools <dir>
 //
@@ -114,15 +115,18 @@ async function create(args) {
   }
 
   const pkg = readJson(join(target, 'package.json'))
-  pkg.navideCloudAgent = { tools: !displayOnly, view: 'main' }
+  pkg.navideCloudAgent = { view: 'main' }
   writeJson(join(target, 'package.json'), pkg)
 
   mkdirSync(join(target, 'adapter'), { recursive: true })
   let adapter
   if (typeof args.adapter === 'string') adapter = readJson(resolve(args.adapter))
   else {
-    adapter = readJson(join(kitRoot, 'examples', 'adapters', 'skeleton.json'))
+    adapter = readJson(join(kitRoot, 'examples', 'adapters', displayOnly ? 'display.json' : 'skeleton.json'))
     adapter.site = { name, home, hosts }
+  }
+  if (displayOnly && adapter.kind !== 'display') {
+    adapter = { version: 1, kind: 'display', site: adapter.site, ...(adapter.signedOut ? { signedOut: adapter.signedOut } : {}), ...(adapter.challenge ? { challenge: adapter.challenge } : {}) }
   }
   adapter.$schema = './node_modules/@nt-neil/navide-cloud-agent-kit/schema/adapter.schema.json'
   writeJson(join(target, 'adapter', 'site.json'), adapter)
@@ -145,8 +149,12 @@ async function syncTools(dir, kit) {
   const pkgPath = join(root, 'package.json')
   const cfg = (existsSync(pkgPath) ? readJson(pkgPath).navideCloudAgent : undefined) ?? {}
   const view = cfg.view ?? 'main'
-  const webhook = adapter.kind === 'webhook'
-  if (cfg.tools === false) delete manifest.contributes.agentTools
+  const kind = adapter.kind ?? 'cdp'
+  // display never automates; api and mcp are interface-only in this kit version.
+  const serves = (kind === 'cdp' || kind === 'webhook') && cfg.tools !== false
+  if (kind === 'api' || kind === 'mcp') console.warn(`sync-tools: kind "${kind}" is not enabled in this kit version; no agent tools are declared`)
+  const webhook = kind === 'webhook'
+  if (!serves) delete manifest.contributes.agentTools
   else {
     manifest.contributes.agentTools = kit.agentToolDeclarations({
       pluginId: manifest.id,
@@ -157,17 +165,16 @@ async function syncTools(dir, kit) {
     })
   }
   // permissions.network governs the plugin view's own fetch/WebSocket (risk "highest"), not the site in
-  // the web view. A CDP plugin makes no requests of its own, so it declares none; a webhook plugin's view
-  // POSTs to the service's webhook hosts, so exactly those are declared.
-  // Once a package declares hosts, Navide's scan also flags every literal URL in the bundle, including the
-  // site's entry URL that the view only hands to web.create; declare that host too so the listing is honest.
-  if (webhook && cfg.tools !== false) {
+  // the web view. A CDP or display plugin makes no requests of its own, so it declares none; a webhook
+  // plugin's view POSTs to the service's webhook hosts, so those are declared. Once a package declares
+  // hosts, Navide's scan also flags every literal URL in the bundle, including the site's entry URL that
+  // the view only hands to web.create, so that host is declared too to keep the listing honest.
+  if (webhook && serves) {
     const homeHost = new URL(adapter.site.home).hostname
     manifest.permissions.network = { hosts: [...new Set([...adapter.webhook.hosts, homeHost])] }
-  }
-  else delete manifest.permissions.network
+  } else delete manifest.permissions.network
   writeJson(manifestPath, manifest)
-  console.log(`sync-tools (${webhook ? 'webhook' : 'cdp'}): ${cfg.tools === false ? 'no agent tools (display-only)' : manifest.contributes.agentTools.map((t) => t.name).join(', ')}`)
+  console.log(`sync-tools (${kind}): ${serves ? manifest.contributes.agentTools.map((t) => t.name).join(', ') : 'no agent tools'}`)
 }
 
 const args = parseArgs(process.argv.slice(2))

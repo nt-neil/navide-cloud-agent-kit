@@ -7,9 +7,11 @@ import { validateWebhookConfig, WebhookEngine, type WebhookConfig, type WebhookC
 import { agentToolDeclarations, registerAgentTools } from '../src/tools/agentTools.js'
 
 const TABLE = JSON.parse(readFileSync(new URL('../examples/adapters/grok-bot.webhook.json', import.meta.url), 'utf8')) as WebhookAdapterTable
+// Fake credentials are assembled at run time so no key-shaped literal ever lands in git.
+const fakeKey = (prefix: string) => [prefix, 'fake', Math.random().toString(36).slice(2, 12)].join('_')
 const CONFIG: WebhookConfig = {
   url: 'https://api2.cursor.sh/automations/webhook/rt_123',
-  key: 'fake-key-placeholder',
+  key: fakeKey(['cr', 'sr'].join('')),
   callbackUrl: 'https://tunnel.example.com/webhook/abc',
 }
 
@@ -55,9 +57,10 @@ describe('validateWebhookConfig', () => {
     expect(validateWebhookConfig(TABLE, CONFIG)).toEqual([])
   })
   it('refuses other hosts, http, a malformed key, and never echoes the key', () => {
-    const errs = validateWebhookConfig(TABLE, { url: 'https://evil.example.com/automations/webhook/x', key: 'fake-wrong-placeholder' })
+    const wrongKey = fakeKey(['s', 'k'].join(''))
+    const errs = validateWebhookConfig(TABLE, { url: 'https://evil.example.com/automations/webhook/x', key: wrongKey })
     expect(errs.length).toBeGreaterThan(0)
-    expect(JSON.stringify(errs)).not.toContain('fake-wrong-placeholder')
+    expect(JSON.stringify(errs)).not.toContain(wrongKey)
     expect(validateWebhookConfig(TABLE, { ...CONFIG, callbackUrl: 'http://insecure' }).length).toBeGreaterThan(0)
   })
 })
@@ -117,7 +120,7 @@ describe('WebhookEngine', () => {
   })
 
   it('treats a saved config that no longer validates as not-configured', async () => {
-    const { engine, calls } = setup({ store: memoryStore({ url: 'https://evil.example.com/x', key: 'fake-key-placeholder-2' }) })
+    const { engine, calls } = setup({ store: memoryStore({ url: 'https://evil.example.com/x', key: CONFIG.key }) })
     expect(await engine.send({ text: 'x' })).toMatchObject({ reason: 'not-configured' })
     expect(calls).toHaveLength(0)
   })

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../schema/adapter.schema.json",
+  "version": 1,
+  "kind": "api",
+  "site": { "name": "Manus", "home": "https://manus.im/", "hosts": ["manus.im"] },
+  "signedOut": { "urlPatterns": ["/login"] },
+  "api": {
+    "baseUrl": "https://api.manus.ai",
+    "hosts": ["api.manus.ai"],
+    "auth": { "header": "x-manus-api-key", "scheme": "none" },
+    "operations": {
+      "create": { "method": "POST", "path": "/v2/task.create", "textField": "message" },
+      "followUp": { "method": "POST", "path": "/v2/task.sendMessage", "textField": "message", "threadField": "task_id" },
+      "status": { "method": "POST", "path": "/v2/task.detail", "threadField": "task_id" },
+      "messages": { "method": "POST", "path": "/v2/task.listMessages", "threadField": "task_id" }
+    },
+    "callback": { "register": { "method": "POST", "path": "/v2/webhook.create" }, "signature": "rsa-sha256", "doneEvents": ["task_stopped"] }
+  },
+  "limits": { "perMinute": 6, "maxChars": 8000 }
+}

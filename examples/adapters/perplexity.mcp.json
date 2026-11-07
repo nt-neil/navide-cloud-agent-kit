@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema/adapter.schema.json",
+  "version": 1,
+  "kind": "mcp",
+  "site": { "name": "Perplexity Computer", "home": "https://www.perplexity.ai/computer", "hosts": ["www.perplexity.ai", "perplexity.ai"] },
+  "signedOut": { "urlPatterns": ["/account", "/login"] },
+  "mcp": {
+    "url": "https://www.perplexity.ai/rest/computer/mcp",
+    "hosts": ["www.perplexity.ai"],
+    "transport": "http",
+    "auth": "oauth",
+    "tools": { "send": "call_perplexity_computer", "cancel": "cancel_task" },
+    "threadArg": "thread_id"
+  },
+  "limits": { "perMinute": 6, "maxChars": 8000 }
+}

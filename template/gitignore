@@ -1,6 +1,16 @@
 node_modules/
 dist/
 probe-out/
+# Keys and secrets never enter git
 *.key
-*.vsix
+*.pem
+*.p12
+*.pfx
 *.sig
+*.vsix
+.env
+.env.*
+*.secret
+*.secrets
+secrets*
+credentials*
