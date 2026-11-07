@@ -1,5 +1,6 @@
 import { createPluginCapabilityClient, createPluginSecretStore } from '@navide/plugin-sdk'
-import type { WebhookConfig, WebhookConfigStore } from '../engine/webhook.js'
+import type { WebhookConfig } from '../engine/webhook.js'
+import type { WebhookSecretStore } from './memoryStore.js'
 
 /** Secret name inside the plugin's own namespace (^[A-Za-z0-9_.-]{1,128}$). */
 export const WEBHOOK_SECRET_NAME = 'cloud-agent-kit.webhook'
@@ -9,13 +10,6 @@ export interface SecretBackend {
   set(name: string, value: string): Promise<unknown>
   get(name: string): Promise<unknown>
   delete(name: string): Promise<unknown>
-}
-
-export type SecretMode = 'encrypted' | 'memory'
-
-export interface WebhookSecretStore extends WebhookConfigStore {
-  /** "encrypted": Navide's secrets capability (encrypted on this machine). "memory": this view only. */
-  mode(): SecretMode
 }
 
 const unavailable = (r: unknown) => typeof r === 'object' && r !== null && (r as { ok?: unknown }).ok === false

@@ -2,7 +2,7 @@ import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, type Pro
 import { ADAPTER_DEFAULTS, adapterKind, isWebhookTable, type AdapterTable } from '../adapter/types.js'
 import type { Activity, AgentState, SiteDriver, WebViewInfo } from '../engine/types.js'
 import { validateWebhookConfig } from '../engine/webhook.js'
-import type { WebhookSecretStore } from './webhookStore.js'
+import type { WebhookSecretStore } from './memoryStore.js'
 import { safeUrl, urlSignedOut } from '../engine/urls.js'
 import { stringsFor, type ShellStrings } from './strings.js'
 import type { WebClient } from './webClient.js'

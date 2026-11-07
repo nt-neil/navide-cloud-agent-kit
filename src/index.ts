@@ -2,7 +2,7 @@ export * from './engine/index.js'
 export { CloudAgentShell } from './view/CloudAgentShell.js'
 export { mountCloudAgentView, type CloudAgentPluginConfig } from './view/mount.js'
 export { createWebClient, createEngineHost, type WebClient } from './view/webClient.js'
-export { createWebhookConfigStore, WEBHOOK_SECRET_NAME, type SecretBackend, type SecretMode, type WebhookSecretStore } from './view/webhookStore.js'
+export { createMemoryWebhookStore, type SecretMode, type WebhookSecretStore } from './view/memoryStore.js'
 export { stringsFor, type ShellStrings } from './view/strings.js'
 export {
   agentToolDeclarations,

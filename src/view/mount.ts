@@ -8,7 +8,7 @@ import { WebhookEngine } from '../engine/webhook.js'
 import { agentToolDeclarations, registerAgentTools } from '../tools/agentTools.js'
 import { CloudAgentShell } from './CloudAgentShell.js'
 import { createEngineHost, createWebClient } from './webClient.js'
-import { createWebhookConfigStore } from './webhookStore.js'
+import { createMemoryWebhookStore, type WebhookSecretStore } from './memoryStore.js'
 
 export interface CloudAgentPluginConfig {
   /** Manifest id, e.g. "nt-neil.openai-dots". The tool prefix is derived from its last segment. */
@@ -23,6 +23,13 @@ export interface CloudAgentPluginConfig {
   locale?: string
   /** Serve the three agent tools. false = display-only plugin (no agentTools in the manifest). Default true. */
   tools?: boolean
+  /**
+   * Webhook adapters: where the pasted URL/key live. Pass `webhookSecrets` from
+   * "@nt-neil/navide-cloud-agent-kit/webhook" (Navide's encrypted secrets capability; the manifest must
+   * declare "secrets"). Without it the key is kept in the view's memory only. Kept out of the main entry so
+   * plugins that never store keys do not bundle secrets code (Navide's scan would flag it as undeclared).
+   */
+  webhookStore?: () => WebhookSecretStore
   /** Manifest view id that serves the tools. Default "main". */
   view?: string
   /** Mount target. Default "#app". */
@@ -39,7 +46,7 @@ export function mountCloudAgentView(config: CloudAgentPluginConfig) {
   const space = config.space ?? 'main'
   const web = createWebClient()
   const host = createEngineHost(web, space)
-  const webhookStore = isWebhookTable(adapter) ? createWebhookConfigStore() : undefined
+  const webhookStore = isWebhookTable(adapter) ? (config.webhookStore ?? createMemoryWebhookStore)() : undefined
   const engine: SiteDriver = isWebhookTable(adapter)
     ? new WebhookEngine(adapter, webhookStore!)
     : isCdpTable(adapter)
