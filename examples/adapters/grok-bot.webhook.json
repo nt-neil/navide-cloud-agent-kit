@@ -2,14 +2,36 @@
   "$schema": "../../schema/adapter.schema.json",
   "version": 1,
   "kind": "webhook",
-  "site": { "name": "Grok Bot", "home": "https://cursor.com/dashboard/bot", "hosts": ["cursor.com", "authenticator.cursor.sh"] },
-  "signedOut": { "urlPatterns": ["^https://authenticator\\.cursor\\.sh/"] },
-  "webhook": {
-    "urlPattern": "^https://api2\\.cursor\\.sh/automations/webhook/[A-Za-z0-9_-]+$",
-    "hosts": ["api2.cursor.sh"],
-    "keyPattern": "^crsr_[A-Za-z0-9_-]{8,}$",
-    "body": { "textField": "text", "requestIdField": "navide_request_id", "callbackField": "callback" }
+  "site": {
+    "name": "Grok Bot",
+    "home": "https://cursor.com/dashboard/bot",
+    "hosts": [
+      "cursor.com",
+      "authenticator.cursor.sh"
+    ]
   },
-  "reply": { "mode": "deliver" },
-  "limits": { "perMinute": 6, "perHour": 200, "maxChars": 8000 }
+  "signedOut": {
+    "urlPatterns": [
+      "^https://authenticator\\.cursor\\.sh/"
+    ]
+  },
+  "webhook": {
+    "urlPattern": "^https://api2\\.cursor\\.sh/",
+    "hosts": [
+      "api2.cursor.sh"
+    ],
+    "body": {
+      "textField": "text",
+      "requestIdField": "navide_request_id",
+      "callbackField": "callback"
+    }
+  },
+  "reply": {
+    "mode": "deliver"
+  },
+  "limits": {
+    "perMinute": 6,
+    "perHour": 200,
+    "maxChars": 8000
+  }
 }

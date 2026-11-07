@@ -106,7 +106,12 @@ unchanged for `quietMs`. Selector lists are tried in order; fallbacks must be wr
 Some services expose an **official inbound webhook** (e.g. a Grok Bot routine trigger: `POST <url>` with
 `Authorization: Bearer <key>` and a JSON body). For those, the adapter table says `"kind": "webhook"` and the
 plugin talks to the webhook instead of the page; the web view stays for the user to watch the site.
-Example: [`examples/adapters/grok-bot.webhook.json`](examples/adapters/grok-bot.webhook.json).
+Example: [`examples/adapters/grok-bot.webhook.json`](examples/adapters/grok-bot.webhook.json). Grok Bot runs on cursor.com
+(`cursor.com/dashboard/bot`, help at `cursor.com/help/grok-bot/`), so its site host is cursor.com. The official docs
+(docs.x.ai/grok-bot/skills-routines-and-automations, cursor.com/help/grok-bot/routines) show the webhook URL only in the
+routine's "POST to" field and state neither its hostname nor a key format; `api2.cursor.sh` comes from a second-hand
+source (hookdeck) and is **unverified**, and no key pattern is enforced. If the URL a user pastes has another host, the
+view refuses it ("webhook host … is not one of …") and nothing is sent; correct `webhook.hosts` and `urlPattern` then.
 
 | Field | Meaning |
 |---|---|
