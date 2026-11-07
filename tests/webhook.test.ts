@@ -100,6 +100,22 @@ describe('WebhookEngine', () => {
     expect(await engine.send({ text: 'b' })).toMatchObject({ reason: 'rate-limited' })
   })
 
+  it('holds the rate limit under concurrent calls', async () => {
+    const { engine, calls } = setup({ table: { ...TABLE, limits: { perMinute: 2 } } })
+    const results = await Promise.all([1, 2, 3, 4, 5].map((i) => engine.send({ text: `m${i}` })))
+    expect(results.filter((r) => r.ok)).toHaveLength(2)
+    expect(results.filter((r) => !r.ok && r.reason === 'rate-limited')).toHaveLength(3)
+    expect(calls).toHaveLength(2)
+  })
+
+  it('gives the slot back when nothing was sent', async () => {
+    const store = memoryStore(null)
+    const { engine } = setup({ store, table: { ...TABLE, limits: { perMinute: 1 } } })
+    expect(await engine.send({ text: 'a' })).toMatchObject({ reason: 'not-configured' })
+    store.value = CONFIG
+    expect(await engine.send({ text: 'b' })).toMatchObject({ ok: true })
+  })
+
   it('treats a saved config that no longer validates as not-configured', async () => {
     const { engine, calls } = setup({ store: memoryStore({ url: 'https://evil.example.com/x', key: 'fake-key-placeholder-2' }) })
     expect(await engine.send({ text: 'x' })).toMatchObject({ reason: 'not-configured' })

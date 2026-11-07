@@ -180,10 +180,25 @@ export class WebhookEngine implements SiteDriver {
     const lastMinute = this.sentAt.filter((t) => t >= now - 60_000).length
     if (lastMinute >= (this.table.limits?.perMinute ?? DEFAULTS.perMinute)) return { ok: false, reason: 'rate-limited', detail: 'per-minute limit reached' }
     if (this.sentAt.length >= (this.table.limits?.perHour ?? DEFAULTS.perHour)) return { ok: false, reason: 'rate-limited', detail: 'per-hour limit reached' }
+    // Reserve the slot before the first await, so concurrent calls cannot all pass the check.
+    // It is released only when the request never reaches the network; a sent request keeps it
+    // whatever the answer, since the service may have counted it.
+    const slot = now
+    this.sentAt.push(slot)
+    const release = () => {
+      const i = this.sentAt.indexOf(slot)
+      if (i >= 0) this.sentAt.splice(i, 1)
+    }
 
     const config = await this.store.load()
-    if (!config) return { ok: false, reason: 'not-configured', detail: 'paste the webhook URL and key in the plugin view first' }
-    if (validateWebhookConfig(this.table, config).length) return { ok: false, reason: 'not-configured', detail: 'the saved webhook settings are invalid; re-enter them in the plugin view' }
+    if (!config) {
+      release()
+      return { ok: false, reason: 'not-configured', detail: 'paste the webhook URL and key in the plugin view first' }
+    }
+    if (validateWebhookConfig(this.table, config).length) {
+      release()
+      return { ok: false, reason: 'not-configured', detail: 'the saved webhook settings are invalid; re-enter them in the plugin view' }
+    }
 
     const id = this.newId()
     const f = { text: 'text', requestId: 'navide_request_id', callback: 'callback', ...stripUndefined(this.table.webhook.body) }
@@ -202,7 +217,6 @@ export class WebhookEngine implements SiteDriver {
       return { ok: false, reason: 'network-error', detail: 'the webhook could not be reached' }
     }
     if (res.status >= 200 && res.status < 300) {
-      this.sentAt.push(this.now())
       this.runs.set(id, { sentAt: this.now() })
       return { ok: true, id }
     }
