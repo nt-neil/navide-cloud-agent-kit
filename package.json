@@ -4,18 +4,41 @@
   "description": "Shared base for Navide plugins that drive a cloud agent website: a Vue view shell, a selector-table adapter engine over web.cdp, standard agent tools, a probe harness and a plugin template.",
   "license": "MIT",
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./engine": { "types": "./dist/engine/index.d.ts", "import": "./dist/engine/index.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./engine": {
+      "types": "./dist/engine/index.d.ts",
+      "import": "./dist/engine/index.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./adapter.schema.json": "./schema/adapter.schema.json"
   },
-  "bin": { "navide-cloud-agent-kit": "bin/create-plugin.mjs" },
-  "files": ["dist", "schema", "bin", "template", "examples", "devtools/run-probe.mjs", "devtools/probe", "devtools/fixtures", "README.md", "LICENSE"],
-  "engines": { "node": ">=20" },
+  "bin": {
+    "navide-cloud-agent-kit": "bin/create-plugin.mjs"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "bin",
+    "template",
+    "examples",
+    "devtools/run-probe.mjs",
+    "devtools/probe",
+    "devtools/fixtures",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -27,8 +50,8 @@
     "vue": "^3.5.13"
   },
   "devDependencies": {
-    "@navide/plugin-contracts": "file:/Users/neillu/Desktop/Agent-Team/.agent-team/worktrees/integration-0239/packages/plugin-contracts",
-    "@navide/plugin-sdk": "file:/Users/neillu/Desktop/Agent-Team/.agent-team/worktrees/integration-0239/packages/plugin-sdk",
+    "@navide/plugin-contracts": "file:/Users/neillu/Desktop/navide-sdk-snapshots/0239-5536fa09e/packages/plugin-contracts",
+    "@navide/plugin-sdk": "file:/Users/neillu/Desktop/navide-sdk-snapshots/0239-5536fa09e/packages/plugin-sdk",
     "ajv": "^8.17.1",
     "jsdom": "^25.0.1",
     "@types/jsdom": "^21.1.7",

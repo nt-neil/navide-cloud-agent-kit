@@ -173,6 +173,11 @@ async function syncTools(dir, kit) {
     const homeHost = new URL(adapter.site.home).hostname
     manifest.permissions.network = { hosts: [...new Set([...adapter.webhook.hosts, homeHost])] }
   } else delete manifest.permissions.network
+  // A webhook plugin keeps the pasted key in Navide's encrypted per-plugin secrets store (risk high).
+  const system = new Set(manifest.permissions.system ?? [])
+  if (webhook && serves) system.add('secrets')
+  else system.delete('secrets')
+  manifest.permissions.system = [...system]
   writeJson(manifestPath, manifest)
   console.log(`sync-tools (${kind}): ${serves ? manifest.contributes.agentTools.map((t) => t.name).join(', ') : 'no agent tools'}`)
 }

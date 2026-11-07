@@ -30,7 +30,7 @@ export interface ShellStrings {
   webhookKey: string
   webhookCallback: string
   webhookSave: string
-  webhookSaved: (host: string) => string
+  webhookSaved: (host: string, encrypted: boolean) => string
   webhookReplace: string
   webhookRemove: string
   kindPending: (kind: string) => string
@@ -63,12 +63,15 @@ const en: ShellStrings = {
   agentsOffHint: 'Agent tools return "user-in-control" until you click "Let agents use this".',
   webhookMissing: 'Webhook not set',
   runsPending: (n) => `${n} run(s) awaiting reply`,
-  webhookIntro: 'Paste the webhook URL and key from the service. They are kept in this view\'s memory only — never written to disk, synced or returned to agents — so you paste them again after the view reloads. Pending upgrade to encrypted storage. Anyone with the key can start runs on your account.',
+  webhookIntro: 'Paste the webhook URL and key from the service. Navide stores them encrypted on this machine (never synced, never returned to agents); if this machine has no secure storage they are kept in memory for this session only. Anyone with the key can start runs on your account.',
   webhookUrl: 'Webhook URL',
   webhookKey: 'Key',
   webhookCallback: 'Callback URL for replies (optional)',
-  webhookSave: 'Use for this session',
-  webhookSaved: (host) => `Webhook set for this session (${host}); the key is hidden and kept in memory only (pending upgrade to encrypted storage).`,
+  webhookSave: 'Save',
+  webhookSaved: (host, enc) =>
+    enc
+      ? `Webhook saved (${host}); the key is stored encrypted on this machine and hidden.`
+      : `Webhook set for this session only (${host}): this machine has no secure storage, so the key is kept in memory and must be pasted again after a reload.`,
   webhookReplace: 'Replace',
   webhookRemove: 'Remove key',
   kindPending: (k) => `This plugin's ${k} adapter is not enabled in this kit version; the site is shown for you to use by hand.`,
@@ -101,12 +104,15 @@ const zhTW: ShellStrings = {
   agentsOffHint: '按「交給 agent 使用」之前，agent 工具一律回 user-in-control。',
   webhookMissing: '尚未設定 webhook',
   runsPending: (n) => `${n} 個任務等待回覆`,
-  webhookIntro: '貼上服務提供的 webhook 網址與金鑰。它們只存在這個視圖的記憶體，不寫入磁碟、不同步、不回傳給任何 agent；視圖重新載入後要重貼。待升級為加密儲存。拿到金鑰的人都能用你的帳號啟動任務。',
+  webhookIntro: '貼上服務提供的 webhook 網址與金鑰。Navide 會把它們加密存在這台電腦（不同步、不回傳給任何 agent）；這台電腦若沒有安全儲存，就只存在本次工作階段的記憶體。拿到金鑰的人都能用你的帳號啟動任務。',
   webhookUrl: 'Webhook 網址',
   webhookKey: '金鑰',
   webhookCallback: '回覆的回呼網址（選填）',
-  webhookSave: '本次使用',
-  webhookSaved: (host) => `本次工作階段已設定 webhook（${host}）；金鑰已隱藏、只存在記憶體（待升級為加密儲存）。`,
+  webhookSave: '儲存',
+  webhookSaved: (host, enc) =>
+    enc
+      ? `已儲存 webhook（${host}），金鑰已加密存在這台電腦並隱藏。`
+      : `本次工作階段已設定 webhook（${host}）：這台電腦沒有安全儲存，金鑰只存在記憶體，重新載入後要重貼。`,
   webhookReplace: '更換',
   webhookRemove: '移除金鑰',
   kindPending: (k) => `這個外掛的 ${k} 型適配器在這版 kit 尚未啟用；網站只供你親手操作。`,

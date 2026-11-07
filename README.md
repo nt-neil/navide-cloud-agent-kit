@@ -128,13 +128,14 @@ listener, Settings ▸ Webhooks). That listener starts a pipeline; the pipeline'
 `<prefix>_deliver {request_id, text}`, which resolves the waiting `_ask`. "Busy" means "runs started and not yet
 delivered" (dropped after 30 minutes). Unverified end to end: it needs a real routine and its key.
 
-Key handling: the user pastes the URL and key into the plugin view (a password field). Until Navide ships an
-encrypted `secrets` capability for plugins, they are kept **in the view's memory only** — never written to disk,
-Host storage or anything that syncs — so they must be pasted again after the view reloads (the view says "pending
-upgrade to encrypted storage"). They are never rendered back, logged or returned by a tool; results and error
-details exclude the URL and key. The key leaves the machine only as the `Authorization` header of the POST to the
-service's own webhook. The request uses `credentials: 'omit'` and `redirect: 'error'`. Anyone holding the key can
-start runs on the user's account. See "Keys and secrets".
+Key handling: the user pastes the URL and key into the plugin view (a password field). They are stored with Navide's
+encrypted per-plugin **`secrets`** capability (0.2.39, `permissions.system` includes `"secrets"`, risk high — `sync-tools`
+adds it for webhook plugins), under the name `cloud-agent-kit.webhook`. If the machine has no secure storage
+(`SECRETS_UNAVAILABLE`) or the Host lacks or refuses the capability, the kit keeps them **in the view's memory only**
+and says so in the view — it never falls back to plain-text storage, files or `localStorage`. They are never rendered
+back, logged or returned by a tool; results and error details exclude the URL and key. The key leaves the machine
+only as the `Authorization` header of the POST to the service's own webhook. The request uses `credentials: 'omit'`
+and `redirect: 'error'`. Anyone holding the key can start runs on the user's account. See "Keys and secrets".
 
 ### Probe harness: signing in and running a probe (for the site owner)
 
@@ -227,8 +228,8 @@ entry `@nt-neil/navide-cloud-agent-kit/engine` has no SDK or Vue dependency.
 API keys, tokens, passwords and signing keys — the user's or a service's — **never go to the cloud and never enter
 git** (no commit, branch, PR, issue, changelog, fixture, log, screenshot or chat message):
 
-- Plugins keep keys only on this machine. Until Navide's encrypted `secrets` capability exists, a key lives in the
-  view's memory and is gone when the view reloads; no plain-text persistence (Host storage, files, `localStorage`).
+- Plugins keep keys only on this machine: in Navide's encrypted `secrets` capability, or — when the machine has no
+  secure storage — in the view's memory for the session. Never plain-text persistence (Host storage, files, `localStorage`).
 - Tools never return keys; error details never echo them; URLs in results are stripped of query and fragment.
 - Tests build fake keys at run time (string concatenation); no key-shaped literal is committed.
 - `.gitignore` (kit and template) excludes `probe-out/`, `*.key`, `*.pem`, `*.p12`, `.env*`, `secrets*`,
@@ -257,8 +258,12 @@ npm test           # vitest: engine against a jsdom fake site, tools vs. the Hos
 
 ### Local SDK links (temporary)
 
-`@navide/plugin-sdk` and `@navide/plugin-contracts` 1.x are not on npm yet. `package.json` links them with
-`file:` to the Navide 0.2.39 integration checkout, and `create` copies the same specs into new plugins.
+`@navide/plugin-sdk` and `@navide/plugin-contracts` 1.x are not on npm yet. `package.json` links them with `file:` to
+a local build of the Navide 0.2.39 integration branch at `5536fa09e` (the first commit with the `secrets` capability),
+exported with `git archive` to `~/Desktop/navide-sdk-snapshots/0239-5536fa09e/` and built with `tsc` — outside every
+repo, so the shared integration worktree's own (stale) `dist/` is not touched. `create` copies the same specs into new
+plugins. To refresh: export the two packages at a newer commit to a new snapshot folder, run
+`tsc -p packages/plugin-contracts/tsconfig.json && tsc -p packages/plugin-sdk/tsconfig.build.json` there, and point the specs at it.
 Once 1.x is published, replace the `file:` specs with `^1.0.0` here and pass `--sdk ^1.0.0 --contracts ^1.0.0
 --kit ^0.1.0` to `create` (or edit the plugin's `package.json`). The template's `check.mjs` runs the CLI with
 `--preserve-symlinks` so a linked SDK validates against the linked contracts.

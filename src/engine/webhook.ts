@@ -35,6 +35,8 @@ const DEFAULTS = { perMinute: 6, perHour: 200, maxChars: 8000, runTtlMs: 30 * 60
 /** Checks a pasted config against the adapter table. Returns problems; never echoes the key. */
 export function validateWebhookConfig(table: WebhookAdapterTable, c: WebhookConfig): string[] {
   const errors: string[] = []
+  // Keeps the stored secret well under the Host's 16 KiB value limit.
+  if (c.url.length > 2048 || c.key.length > 4096 || (c.callbackUrl?.length ?? 0) > 2048) errors.push('URL or key is too long')
   let host = ''
   try {
     const u = new URL(c.url)

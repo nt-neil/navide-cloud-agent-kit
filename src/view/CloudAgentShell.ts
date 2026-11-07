@@ -1,7 +1,8 @@
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
 import { ADAPTER_DEFAULTS, adapterKind, isWebhookTable, type AdapterTable } from '../adapter/types.js'
 import type { Activity, AgentState, SiteDriver, WebViewInfo } from '../engine/types.js'
-import { validateWebhookConfig, type WebhookConfigStore } from '../engine/webhook.js'
+import { validateWebhookConfig } from '../engine/webhook.js'
+import type { WebhookSecretStore } from './webhookStore.js'
 import { safeUrl, urlSignedOut } from '../engine/urls.js'
 import { stringsFor, type ShellStrings } from './strings.js'
 import type { WebClient } from './webClient.js'
@@ -25,7 +26,7 @@ export const CloudAgentShell = defineComponent({
     /** false = display-only: no agent hand-off controls, no probing. */
     tools: { type: Boolean, default: true },
     /** Webhook adapters: where the pasted URL/key live. Presence switches the shell to webhook mode. */
-    webhookStore: { type: Object as PropType<WebhookConfigStore>, default: undefined },
+    webhookStore: { type: Object as PropType<WebhookSecretStore>, default: undefined },
   },
   setup(props) {
     const t: ShellStrings = stringsFor(props.locale)
@@ -39,7 +40,7 @@ export const CloudAgentShell = defineComponent({
     const slot = ref<HTMLElement | null>(null)
     const webhookMode = computed(() => isWebhookTable(props.adapter))
     // Webhook settings form. The saved key is never read back into the page.
-    const hook = ref({ configured: false, host: '', editing: false, url: '', key: '', callbackUrl: '', errors: [] as string[], pending: 0 })
+    const hook = ref({ configured: false, encrypted: true, host: '', editing: false, url: '', key: '', callbackUrl: '', errors: [] as string[], pending: 0 })
     const disposers: Array<() => void> = []
 
     const setView = (v: WebViewInfo | null) => {
@@ -98,6 +99,7 @@ export const CloudAgentShell = defineComponent({
       const c = await props.webhookStore.load()
       hook.value.configured = !!c
       hook.value.host = c ? safeHost(c.url) : ''
+      hook.value.encrypted = props.webhookStore.mode() === 'encrypted'
       const s = await props.engine.status()
       hook.value.pending = s.pending_runs ?? 0
     }
@@ -211,7 +213,7 @@ export const CloudAgentShell = defineComponent({
       const hookPanel = webhookMode.value && props.tools
         ? hook.value.configured && !hook.value.editing
           ? h('div', { class: 'nca-hint' }, [
-              h('span', t.webhookSaved(hook.value.host)),
+              h('span', t.webhookSaved(hook.value.host, hook.value.encrypted)),
               h('span', { class: 'nca-spacer' }),
               button(t.webhookReplace, () => (hook.value.editing = true)),
               button(t.webhookRemove, clearHook, 'danger'),

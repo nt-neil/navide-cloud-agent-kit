@@ -21,14 +21,14 @@ Agent-initiated calls are subject to Navide's execution policy (add this plugin 
 ### Webhook plugins
 
 If `adapter/site.json` has `"kind": "webhook"`, the plugin uses the service's official webhook instead of the page:
-paste the webhook URL and key into the view (kept in the view's memory only — never written to disk, synced or
-returned to agents — so paste them again after a reload; pending upgrade to encrypted storage). Tools: `<prefix>_send`, `<prefix>_ask`, `<prefix>_status`, `<prefix>_deliver` — a reply reaches `_ask`
+paste the webhook URL and key into the view (stored encrypted on this machine with Navide's `secrets` capability —
+never synced or returned to agents; memory-only for the session when the machine has no secure storage). Tools: `<prefix>_send`, `<prefix>_ask`, `<prefix>_status`, `<prefix>_deliver` — a reply reaches `_ask`
 only when something calls `_deliver` with the run's `request_id` (see the kit README).
 
 ## Keys and secrets
 
 Keys never go to the cloud and never enter git — no commit, PR, issue, log, screenshot or chat message.
-This plugin keeps a pasted key in memory only; `.gitignore` excludes key files, `.env*`, `secrets*` and `probe-out/`.
+This plugin keeps a pasted key only in Navide's encrypted secrets store on this machine (or in memory); `.gitignore` excludes key files, `.env*`, `secrets*` and `probe-out/`.
 
 ## Terms of service
 
