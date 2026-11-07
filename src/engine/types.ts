@@ -37,6 +37,9 @@ export type FailReason =
   | 'too-long'
   | 'invalid-argument'
   | 'cdp-unavailable'
+  | 'cdp-denied'
+  | 'policy-denied'
+  | 'off-site'
   | 'error'
 
 export interface Failure {

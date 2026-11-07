@@ -32,12 +32,13 @@ describe('registerAgentTools', () => {
   let site: ReturnType<typeof createFakeSite> | undefined
   afterEach(() => site?.dispose())
 
-  const harness = () => {
-    site = createFakeSite()
+  const harness = (siteOpts: Parameters<typeof createFakeSite>[0] = {}, inlineWaitMs?: number) => {
+    site = createFakeSite(siteOpts)
     const handlers = new Map<string, (a: Record<string, unknown>) => unknown>()
     const dispose = registerAgentTools({
       pluginId: 'nt-neil.openai-dots',
       engine: new AdapterEngine(TABLE, site.host),
+      inlineWaitMs,
       onAgentToolCall: ((name: string, h: (a: Record<string, unknown>) => unknown) => {
         handlers.set(name, h)
         return { dispose: () => handlers.delete(name) }
@@ -55,10 +56,28 @@ describe('registerAgentTools', () => {
     expect(handlers.size).toBe(0)
   })
 
+  it('answers a long ask with a ticket and hands the result to _status', async () => {
+    const { handlers } = harness({ reply: ['a', 'b', 'c', 'd'], chunkMs: 150 }, 200)
+    const first = (await handlers.get('openaidots_ask')!({ text: 'ping', timeout_s: 200 })) as Record<string, unknown>
+    expect(first).toMatchObject({ ok: true, pending: true })
+    const ticket = first.ticket as string
+    expect(ticket).toMatch(/^t_[0-9a-f]{16}$/)
+    const mid = (await handlers.get('openaidots_status')!({ ticket })) as { state: string; pending: Record<string, unknown> }
+    expect(mid.state).toBe('busy')
+    expect(mid.pending).toMatchObject({ ticket, done: false })
+    let done: Record<string, unknown> = {}
+    for (let i = 0; i < 40 && !done.done; i++) {
+      await new Promise((r) => setTimeout(r, 100))
+      done = ((await handlers.get('openaidots_status')!({ ticket })) as { pending: Record<string, unknown> }).pending
+    }
+    expect(done).toMatchObject({ ticket, done: true, ok: true, text: 'abcd' })
+    expect(((await handlers.get('openaidots_status')!({ ticket })) as { pending: Record<string, unknown> }).pending).toMatchObject({ reason: 'unknown-ticket' })
+  })
+
   it('validates arguments', async () => {
     const { handlers } = harness()
     expect(await handlers.get('openaidots_send')!({ text: 1 })).toMatchObject({ ok: false, reason: 'invalid-argument' })
-    expect(await handlers.get('openaidots_ask')!({ text: 'x', timeout_s: 999 })).toMatchObject({ ok: false, reason: 'invalid-argument' })
+    expect(await handlers.get('openaidots_ask')!({ text: 'x', timeout_s: 301 })).toMatchObject({ ok: false, reason: 'invalid-argument' })
   })
 })
 

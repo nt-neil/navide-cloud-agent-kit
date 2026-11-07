@@ -88,12 +88,31 @@ describe('AdapterEngine.send failures (never guesses)', () => {
     await new Promise((r) => setTimeout(r, 300))
     expect(await engine.send({ text: 'two' })).toMatchObject({ reason: 'rate-limited' })
   })
-  it('maps host USER_IN_CONTROL and missing web.cdp', async () => {
+  // Messages as Navide 0.2.39 (integration@845a6b240) answers them on the view side.
+  it.each([
+    ['CAPABILITY_DENIED', 'the user is in control of this web view (manual_takeover)', 'user-in-control'],
+    ['CAPABILITY_DENIED', 'the user is in control of this web view (user-owned)', 'user-in-control'],
+    ['CAPABILITY_DENIED', 'agent execution policy denied the operation', 'policy-denied'],
+    ['CAPABILITY_DENIED', 'web view request denied', 'cdp-denied'],
+    ['INVALID_ARGUMENT', 'invalid web view request', 'view-not-open'],
+    ['UNKNOWN', "no handler for 'web.cdp'", 'cdp-unavailable'],
+    ['USER_IN_CONTROL', 'USER_IN_CONTROL', 'user-in-control'],
+    ['INTERNAL_ERROR', 'boom', 'error'],
+  ])('maps host %s "%s" to %s', async (code, message, reason) => {
     const { site, engine } = setup()
-    site.failCdp('USER_IN_CONTROL')
-    expect(await engine.send({ text: 'hi' })).toMatchObject({ reason: 'user-in-control' })
-    site.failCdp('METHOD_NOT_FOUND', 'Unknown capability web.cdp')
-    expect(await engine.send({ text: 'hi' })).toMatchObject({ reason: 'cdp-unavailable' })
+    site.failCdp(code, message)
+    expect(await engine.send({ text: 'hi' })).toMatchObject({ ok: false, reason })
+  })
+  it('refuses to type when the view is off the site', async () => {
+    const { site, engine } = setup()
+    site.dom.reconfigure({ url: 'https://evil.example.net/' })
+    expect(await engine.send({ text: 'hi' })).toMatchObject({ reason: 'off-site' })
+    expect(site.sent).toEqual([])
+  })
+  it('navigates home with open:true when off the site', async () => {
+    const { site, engine } = setup()
+    site.dom.reconfigure({ url: 'https://evil.example.net/' })
+    expect(await engine.send({ text: 'hi', open: true })).toMatchObject({ ok: true })
   })
   it('rejects a concurrent call with busy', async () => {
     const { engine } = setup({ reply: ['slow'], chunkMs: 200 })

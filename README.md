@@ -40,12 +40,25 @@ Requires **Navide 0.2.39+** (plugin API 1.3.0: view-served agent tools and the `
 | Tool | Input | Output |
 |---|---|---|
 | `<prefix>_send` (write, 30 s) | `{text, new_thread?, open?}` | `{ok, submitted, thread_url?, reason?, detail?}` |
-| `<prefix>_ask` (write, 120 s) | `{text, new_thread?, wait_if_busy?, timeout_s? (1–110)}` | `{ok, text, elapsed_ms, thread_url?}` or `{ok:false, reason, text?, partial?}` |
-| `<prefix>_status` (read, 5 s) | `{}` | `{ok, state: idle\|busy\|signed-out\|not-open\|user-in-control\|challenge\|unknown, url, last_reply_at?}` |
+| `<prefix>_ask` (write, 120 s) | `{text, new_thread?, wait_if_busy?, timeout_s? (1–300, default 110)}` | `{ok, text, elapsed_ms, thread_url?}`, `{ok:false, reason, text?, partial?}`, or `{ok:true, pending:true, ticket}` |
+| `<prefix>_status` (read, 5 s) | `{ticket?}` | `{ok, state: idle\|busy\|signed-out\|not-open\|user-in-control\|challenge\|unknown, url, last_reply_at?, pending?}` |
 
-Failure reasons: `view-not-open`, `user-in-control`, `signed-out`, `challenge`, `busy`, `selector-miss`,
+**Long waits.** The Host cuts every tool call at 120 s. `_ask` answers inline for up to 100 s; if the reply is
+still streaming (only possible with `timeout_s` over 100) it returns `{ok:true, pending:true, ticket}` and keeps
+waiting in the view. Poll `<prefix>_status {ticket}`: `pending` is `{ticket, done:false, text (so far), elapsed_ms}`
+until it becomes `{ticket, done:true, ok, text, …}` (the final `_ask` result, handed out once, kept 10 minutes).
+While a ticket runs, other `_send`/`_ask` calls get `busy`.
+
+Failure reasons: `view-not-open`, `user-in-control`, `signed-out`, `challenge`, `busy`, `off-site` (the view is on a
+host outside `site.hosts`; the engine never types into or reads from another site), `selector-miss`,
 `insert-failed`, `submit-unconfirmed`, `timeout`, `thread-changed`, `rate-limited`, `too-long`,
-`invalid-argument`, `cdp-unavailable`, `error`.
+`invalid-argument`, `policy-denied` (Navide's agent execution policy refused web access; allowlist the plugin in
+Settings), `cdp-denied`, `cdp-unavailable` (Navide older than 0.2.39), `error`.
+
+Host error mapping (Navide 0.2.39 view-side `web.cdp`): `CAPABILITY_DENIED` "the user is in control of this web view
+(user-owned | manual_takeover | agent_handoff)" → `user-in-control`; `CAPABILITY_DENIED` "agent execution policy …" →
+`policy-denied`; other `CAPABILITY_DENIED` (method off the allowlist, CDP error) → `cdp-denied`; `INVALID_ARGUMENT`
+(unknown or destroyed view) → `view-not-open`; `UNKNOWN` "no handler for 'web.cdp'" → `cdp-unavailable`.
 
 Results are built from a whitelist of primitive fields (`pickResult`), and URLs are stripped of query
 string and fragment, so no token, cookie or header can leave the plugin. Reply text is third-party
@@ -72,18 +85,40 @@ selectors, not yet verified with the harness): [`examples/adapters/openai-dots.c
 Completion rule: busy indicator gone **and** the reply node count grew **and** the reply text stayed
 unchanged for `quietMs`. Selector lists are tried in order; fallbacks must be written explicitly.
 
-Workflow for a new site:
+### Probe harness: signing in and running a probe (for the site owner)
 
-1. `npm run probe:login` — a window opens on the site in a dedicated partition; sign in yourself, close it.
-2. `node …/devtools/run-probe.mjs --adapter adapter/site.json --snapshot --show` — writes `ax-tree.json`,
-   `dom-snapshot.json`, `screenshot.png` and `results.json` under `devtools/out/<site>/`; pick selectors from them.
-3. `npm run probe:ping` — sends one ping and asserts `ok:true`, non-empty text, < 60 s.
-   Use `--expect signed-out|busy|user-in-control` for failure cases and a long prompt to calibrate `quietMs`.
+The harness opens the site in a separate Electron window with its **own** saved profile
+(`persist:navide-probe:<site>`), independent of Navide and of your normal browser. You sign in by hand once;
+nothing is typed for you and no password is stored by the harness — only the site's own cookies, in that profile.
 
-The harness needs Electron (`npm i -D electron` in the plugin repo, or `ELECTRON=/path`). It drives the page
-through `webContents.debugger` with the same `AdapterEngine` the plugin uses, never spoofs the user agent
-(Perplexity's Cloudflare blocks spoofed UAs) and never types credentials. Attach `results.json` to selector PRs.
-A local smoke run needs no account: `npm run probe -- --adapter devtools/fixtures/fake-chat.adapter.json --url file://$PWD/devtools/fixtures/fake-chat.html --ping`.
+One-time setup, in the plugin folder (e.g. `navide-plugins/navide-plugin-openai-dots`):
+
+```bash
+npm install
+npm i -D electron            # the harness needs Electron; it is not bundled with the kit
+```
+
+1. **Sign in** — `npm run probe:login`. A window opens on the site. Sign in exactly as you normally would
+   (Google sign-in may refuse embedded browsers; use email/password if it does). When the site shows its normal
+   chat screen, close the window. The sign-in stays in that profile for later runs.
+2. **Capture the page for selectors** — `npm run probe -- --snapshot --show`. The window opens, loads the site,
+   then closes by itself. Output goes to `probe-out/<site>/` in the current folder (git-ignored):
+   `screenshot.png`, `ax-tree.json` (accessibility tree), `dom-snapshot.json`, `results.json`.
+   Hand these to the developer who edits `adapter/site.json`. They show your conversation list, so share them only
+   with that developer and do not commit them.
+3. **Ping test** — `npm run probe:ping`. Sends one message ("ping — reply with one word: pong") in a new turn on
+   your account, waits for the reply and prints `PASS` or `FAIL`; `results.json` records each step.
+   Expect `FAIL` until the selectors are correct — that is what the run is for.
+
+Other checks: `--expect signed-out` (run before signing in), `--expect busy` (run while a reply is generating),
+`--ping "Write 500 words about …" --timeout 120` (long reply, to tune `done.quietMs`). Each run sends at most one
+message. To sign out of the probe profile, delete its folder under
+`~/Library/Application Support/navide-cloud-agent-probe/Partitions/` (macOS).
+
+The harness drives the page through `webContents.debugger` with the same `AdapterEngine` the plugin uses, never
+spoofs the user agent (Perplexity's Cloudflare blocks spoofed UAs) and never types credentials. Attach
+`results.json` (not screenshots with account data) to selector PRs. A local smoke run needs no account:
+`npm run probe -- --adapter devtools/fixtures/fake-chat.adapter.json --url file://$PWD/devtools/fixtures/fake-chat.html --ping` (in the kit).
 
 ## Creating a plugin
 

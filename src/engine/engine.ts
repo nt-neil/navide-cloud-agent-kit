@@ -44,6 +44,7 @@ export class AdapterEngine {
   private readonly sleep: (ms: number) => Promise<void>
   private readonly sentAt: number[] = []
   private inFlight = false
+  private partialText = ''
   private lastReplyAt: number | undefined
   private listeners = new Set<(a: Activity) => void>()
 
@@ -70,6 +71,16 @@ export class AdapterEngine {
   }
   get maxChars(): number {
     return this.table.limits?.maxChars ?? ADAPTER_DEFAULTS.maxChars
+  }
+
+  /** True while a send/ask holds the site. */
+  get busy(): boolean {
+    return this.inFlight
+  }
+
+  /** Reply text received so far by the running ask (empty when none). */
+  get partial(): string {
+    return this.partialText
   }
 
   /** Subscribe to activity changes (drives the view's title bar). */
@@ -146,10 +157,12 @@ export class AdapterEngine {
           moveAllowed = false
           threadUrl = current
         }
+        if (!isOnSite(p.url, this.table.site.hosts)) throw new StepFailure('off-site', 'the view left the site while waiting')
         const text = grown ? p.lastReply : ''
         if (text !== lastText) {
           lastText = text
           partial = text
+          this.partialText = text
           stableSince = this.now()
         }
         if (grown && !p.busy && text.length > 0 && this.now() - stableSince >= this.quietMs) {
@@ -171,6 +184,7 @@ export class AdapterEngine {
   private async exclusive<T extends { ok: true }>(tool: 'send' | 'ask', fn: () => Promise<T>): Promise<T | Failure> {
     if (this.inFlight) return { ok: false, reason: 'busy', detail: 'another tool call is in progress on this site' }
     this.inFlight = true
+    this.partialText = ''
     this.emit({ phase: 'sending', tool, startedAt: this.now() })
     try {
       return await fn()
@@ -203,6 +217,8 @@ export class AdapterEngine {
     }
 
     let p = await this.probe(view)
+    // Never type into, or read from, a page outside the site's hosts (the user may have followed a link).
+    if (!isOnSite(p.url, this.table.site.hosts)) throw new StepFailure('off-site', 'the view is not on the site; use open:true or navigate back')
     if (p.challengeHit) throw new StepFailure('challenge', 'a bot check is showing; the user must solve it in the view')
     if (p.signedOutHit || urlSignedOut(p.url, this.table.signedOut.urlPatterns)) throw new StepFailure('signed-out', 'sign in to the site in the plugin view first')
     if (p.busy) {
@@ -228,6 +244,7 @@ export class AdapterEngine {
   /** Steps ④–⑥: remember reply count, insert text, submit, confirm. */
   private async submit(view: WebViewInfo, text: string): Promise<{ before: ProbeResult; after: ProbeResult }> {
     const before = await this.probe(view)
+    if (!isOnSite(before.url, this.table.site.hosts)) throw new StepFailure('off-site', 'the view left the site before typing')
     if (!before.composerFound) throw new StepFailure('selector-miss', `composer${badDetail(before)}`)
     const focus = (await this.evaluate(
       view,
@@ -343,15 +360,28 @@ function badDetail(p: ProbeResult): string {
   return p.badSelectors.length ? ` (invalid selectors: ${p.badSelectors.join(', ')})` : ''
 }
 
-/** Maps any thrown error to a typed failure. Host error codes come from Navide's capability layer. */
+/**
+ * Maps any thrown error to a typed failure. Codes follow Navide 0.2.39's view-side web.* contract:
+ * USER_IN_CONTROL arrives as CAPABILITY_DENIED "the user is in control of this web view (<reason>)",
+ * the execution policy as CAPABILITY_DENIED "agent execution policy denied …", an unknown or destroyed
+ * view as INVALID_ARGUMENT, and a Navide without web.cdp as UNKNOWN "no handler for 'web.cdp'".
+ * Host messages are not forwarded except the short, Host-authored CAPABILITY_DENIED text.
+ */
 export function toFailure(e: unknown): Failure {
   if (e instanceof StepFailure) return { ok: false, reason: e.reason, ...(e.detail ? { detail: e.detail } : {}) }
   const code = (e as { code?: unknown })?.code
   const message = String((e as { message?: unknown })?.message ?? e)
-  if (code === 'USER_IN_CONTROL' || /USER_IN_CONTROL/.test(message)) return { ok: false, reason: 'user-in-control' }
-  if (code === 'METHOD_NOT_FOUND' || /unknown (capability|method)|web\.cdp/i.test(message)) {
-    return { ok: false, reason: 'cdp-unavailable', detail: 'this Navide has no web.cdp (needs 0.2.39 with C5)' }
+  if (code === 'USER_IN_CONTROL') return { ok: false, reason: 'user-in-control' }
+  if (code === 'CAPABILITY_DENIED') {
+    if (/user is in control|user-owned|manual_takeover|agent_handoff/.test(message)) return { ok: false, reason: 'user-in-control' }
+    if (/execution policy/i.test(message)) {
+      return { ok: false, reason: 'policy-denied', detail: "agent execution policy denied web access; add this plugin to the allowlist in Settings" }
+    }
+    return { ok: false, reason: 'cdp-denied', detail: message.replace(/[\r\n]+/g, ' ').slice(0, 160) }
   }
-  if (code === 'INVALID_ARGUMENT' && /view/i.test(message)) return { ok: false, reason: 'view-not-open' }
+  if (code === 'METHOD_NOT_FOUND' || ((code === 'UNKNOWN' || code === undefined) && /web\.cdp/.test(message))) {
+    return { ok: false, reason: 'cdp-unavailable', detail: 'this Navide has no web.cdp (needs 0.2.39 or later)' }
+  }
+  if (code === 'INVALID_ARGUMENT') return { ok: false, reason: 'view-not-open', detail: 'the web view is gone or refused the request' }
   return { ok: false, reason: 'error', detail: typeof code === 'string' ? code : 'unexpected error' }
 }

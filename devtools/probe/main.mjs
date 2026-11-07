@@ -18,6 +18,9 @@ const flag = (name, fallback) => {
 }
 
 const kitRoot = resolve(import.meta.dirname, '..', '..')
+// A fixed profile folder, so sign-ins survive between runs: <appData>/navide-cloud-agent-probe.
+app.setName('navide-cloud-agent-probe')
+app.setPath('userData', join(app.getPath('appData'), 'navide-cloud-agent-probe'))
 // No top-level await in an Electron ESM main: it holds back the 'ready' event forever.
 app.on('web-contents-created', (_e, wc) => wc.setWindowOpenHandler(() => ({ action: 'deny' })))
 app.whenReady().then(run).catch((e) => {
@@ -32,7 +35,9 @@ const adapterPath = resolve(String(flag('adapter', '')))
 const table = assertAdapterTable(JSON.parse(readFileSync(adapterPath, 'utf8')))
 const siteId = String(flag('id', table.site.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')))
 const url = String(flag('url', table.site.home))
-const outDir = resolve(String(flag('out', join(kitRoot, 'devtools', 'out', siteId))))
+// A local fixture (file://) has no hostname; let the engine's on-site check accept it.
+if (url.startsWith('file:')) table.site.hosts = [...table.site.hosts, '']
+const outDir = resolve(String(flag('out', join(process.cwd(), 'probe-out', siteId))))
 const login = flag('login', false) === true
 const ping = flag('ping', false)
 const expect = String(flag('expect', ping ? 'ok' : 'loaded'))

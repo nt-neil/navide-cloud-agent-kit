@@ -9,6 +9,9 @@ export {
   deriveToolPrefix,
   pickResult,
   ASK_MAX_TIMEOUT_S,
+  ASK_DEFAULT_TIMEOUT_S,
+  ASK_INLINE_WAIT_MS,
+  type RegisterOptions,
   TOOL_PREFIX_PATTERN,
   type AgentToolDeclaration,
 } from './tools/agentTools.js'

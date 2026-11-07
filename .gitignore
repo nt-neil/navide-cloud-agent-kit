@@ -3,6 +3,6 @@ dist/
 *.vsix
 *.key
 *.sig
-devtools/out/
+probe-out/
 .agent-team/
 .remember/
