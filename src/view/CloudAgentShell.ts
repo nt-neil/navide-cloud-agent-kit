@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
-import { ADAPTER_DEFAULTS, type AdapterTable } from '../adapter/types.js'
-import type { AdapterEngine } from '../engine/engine.js'
-import type { Activity, AgentState, WebViewInfo } from '../engine/types.js'
+import { ADAPTER_DEFAULTS, isWebhookTable, type AdapterTable } from '../adapter/types.js'
+import type { Activity, AgentState, SiteDriver, WebViewInfo } from '../engine/types.js'
+import { validateWebhookConfig, type WebhookConfigStore } from '../engine/webhook.js'
 import { safeUrl, urlSignedOut } from '../engine/urls.js'
 import { stringsFor, type ShellStrings } from './strings.js'
 import type { WebClient } from './webClient.js'
@@ -15,7 +15,7 @@ export const CloudAgentShell = defineComponent({
   name: 'CloudAgentShell',
   props: {
     adapter: { type: Object as PropType<AdapterTable>, required: true },
-    engine: { type: Object as PropType<AdapterEngine>, required: true },
+    engine: { type: Object as PropType<SiteDriver>, required: true },
     web: { type: Object as PropType<WebClient>, required: true },
     host: { type: Object as PropType<{ set(v: WebViewInfo | null): void }>, required: true },
     space: { type: String, default: 'main' },
@@ -24,6 +24,8 @@ export const CloudAgentShell = defineComponent({
     locale: { type: String, default: undefined },
     /** false = display-only: no agent hand-off controls, no probing. */
     tools: { type: Boolean, default: true },
+    /** Webhook adapters: where the pasted URL/key live. Presence switches the shell to webhook mode. */
+    webhookStore: { type: Object as PropType<WebhookConfigStore>, default: undefined },
   },
   setup(props) {
     const t: ShellStrings = stringsFor(props.locale)
@@ -35,6 +37,9 @@ export const CloudAgentShell = defineComponent({
     const error = ref('')
     const tick = ref(0)
     const slot = ref<HTMLElement | null>(null)
+    const webhookMode = computed(() => isWebhookTable(props.adapter))
+    // Webhook settings form. The saved key is never read back into the page.
+    const hook = ref({ configured: false, host: '', editing: false, url: '', key: '', callbackUrl: '', errors: [] as string[], pending: 0 })
     const disposers: Array<() => void> = []
 
     const setView = (v: WebViewInfo | null) => {
@@ -45,7 +50,7 @@ export const CloudAgentShell = defineComponent({
     const agentInControl = computed(() => view.value?.owner === 'agent' && view.value?.control === 'agent')
     const signedOut = computed(() => {
       if (!view.value) return false
-      if (urlSignedOut(view.value.url, props.adapter.signedOut.urlPatterns)) return true
+      if (urlSignedOut(view.value.url, props.adapter.signedOut?.urlPatterns)) return true
       return probed.value === 'signed-out'
     })
     const challenge = computed(() => {
@@ -88,7 +93,17 @@ export const CloudAgentShell = defineComponent({
       if (view.value && r) await props.web.attach(view.value.viewId, r)
     }
 
+    async function refreshHook() {
+      if (!props.webhookStore) return
+      const c = await props.webhookStore.load()
+      hook.value.configured = !!c
+      hook.value.host = c ? safeHost(c.url) : ''
+      const s = await props.engine.status()
+      hook.value.pending = s.pending_runs ?? 0
+    }
+
     async function refreshProbe() {
+      if (webhookMode.value) return refreshHook()
       if (!props.tools || !view.value || !agentInControl.value || activity.value.phase !== 'idle') {
         probed.value = null
         return
@@ -110,6 +125,7 @@ export const CloudAgentShell = defineComponent({
         }).dispose,
       )
       disposers.push(props.engine.onActivity((a) => (activity.value = a)))
+      void refreshHook().catch(() => undefined)
       if (typeof ResizeObserver !== 'undefined' && slot.value) {
         const ro = new ResizeObserver(() => void run(attach))
         ro.observe(slot.value)
@@ -142,6 +158,23 @@ export const CloudAgentShell = defineComponent({
         if (view.value) await props.web.navigate(view.value.viewId, { url: props.adapter.site.home })
       })
 
+    const saveHook = () =>
+      run(async () => {
+        if (!props.webhookStore || !isWebhookTable(props.adapter)) return
+        const c = { url: hook.value.url.trim(), key: hook.value.key.trim(), ...(hook.value.callbackUrl.trim() ? { callbackUrl: hook.value.callbackUrl.trim() } : {}) }
+        const errors = validateWebhookConfig(props.adapter, c)
+        hook.value.errors = errors
+        if (errors.length) return
+        await props.webhookStore.save(c)
+        Object.assign(hook.value, { url: '', key: '', callbackUrl: '', editing: false })
+        await refreshHook()
+      })
+    const clearHook = () =>
+      run(async () => {
+        await props.webhookStore?.clear()
+        await refreshHook()
+      })
+
     const badge = (text: string, kind: string) => h('span', { class: `nca-badge nca-${kind}` }, text)
     const button = (text: string, onClick: () => void, kind = '') => h('button', { class: `nca-btn ${kind}`, type: 'button', onClick }, text)
 
@@ -152,25 +185,56 @@ export const CloudAgentShell = defineComponent({
         h('strong', { class: 'nca-site' }, props.adapter.site.name),
         h('span', { class: 'nca-url', title: v ? safeUrl(v.url) : '' }, v ? safeUrl(v.url).replace(/^https:\/\//, '') : ''),
         v ? badge(signedOut.value ? t.signedOut : t.signedIn, signedOut.value ? 'warn' : 'ok') : null,
-        props.tools && v ? badge(agentInControl.value ? (busy.value ? t.busy : t.idle) : t.userInControl, busy.value ? 'busy' : 'muted') : null,
+        props.tools && !webhookMode.value && v ? badge(agentInControl.value ? (busy.value ? t.busy : t.idle) : t.userInControl, busy.value ? 'busy' : 'muted') : null,
+        webhookMode.value ? badge(hook.value.configured ? (hook.value.pending ? t.runsPending(hook.value.pending) : t.idle) : t.webhookMissing, hook.value.configured ? (hook.value.pending ? 'busy' : 'ok') : 'warn') : null,
         a.phase !== 'idle' ? badge(t.talking, 'busy') : null,
         h('span', { class: 'nca-spacer' }),
-        props.tools && v && v.owner === 'user' ? button(t.allowAgents, allowAgents, 'primary') : null,
-        props.tools && v && agentInControl.value ? button(t.takeOver, takeOver) : null,
-        props.tools && v && v.owner === 'agent' && v.control === 'user' ? button(t.returnToAgents, giveBack, 'primary') : null,
-        props.tools && v && v.owner === 'agent' ? button(t.stopAgents, stopAgents) : null,
+        props.tools && !webhookMode.value && v && v.owner === 'user' ? button(t.allowAgents, allowAgents, 'primary') : null,
+        props.tools && !webhookMode.value && v && agentInControl.value ? button(t.takeOver, takeOver) : null,
+        props.tools && !webhookMode.value && v && v.owner === 'agent' && v.control === 'user' ? button(t.returnToAgents, giveBack, 'primary') : null,
+        props.tools && !webhookMode.value && v && v.owner === 'agent' ? button(t.stopAgents, stopAgents) : null,
         v ? button('↻', reload, 'icon') : null,
         v ? button(t.signOutClear, () => (confirming.value = true), 'danger') : null,
       ])
 
+      const input = (key: 'url' | 'key' | 'callbackUrl', label: string, type = 'text') =>
+        h('label', { class: 'nca-field' }, [
+          h('span', label),
+          h('input', {
+            type,
+            value: hook.value[key],
+            autocomplete: 'off',
+            spellcheck: false,
+            onInput: (e: Event) => (hook.value[key] = (e.target as HTMLInputElement).value),
+          }),
+        ])
+      const hookPanel = webhookMode.value && props.tools
+        ? hook.value.configured && !hook.value.editing
+          ? h('div', { class: 'nca-hint' }, [
+              h('span', t.webhookSaved(hook.value.host)),
+              h('span', { class: 'nca-spacer' }),
+              button(t.webhookReplace, () => (hook.value.editing = true)),
+              button(t.webhookRemove, clearHook, 'danger'),
+            ])
+          : h('form', { class: 'nca-hook', onSubmit: (e: Event) => { e.preventDefault(); void saveHook() } }, [
+              h('p', { class: 'nca-muted' }, t.webhookIntro),
+              input('url', t.webhookUrl),
+              input('key', t.webhookKey, 'password'),
+              input('callbackUrl', t.webhookCallback),
+              ...hook.value.errors.map((m) => h('div', { class: 'nca-warn' }, m)),
+              h('div', [h('button', { class: 'nca-btn primary', type: 'submit' }, t.webhookSave), hook.value.editing ? button(t.cancel, () => (hook.value.editing = false)) : null]),
+            ])
+        : null
+
       const hints = [
+        hookPanel,
         confirming.value
           ? h('div', { class: 'nca-hint nca-confirm' }, [h('span', t.confirmClear), button(t.signOutClear, clear, 'danger'), button(t.cancel, () => (confirming.value = false))])
           : null,
         v && onGoogle.value ? h('div', { class: 'nca-hint' }, t.googleHint) : null,
         v && challenge.value ? h('div', { class: 'nca-hint nca-warn' }, t.challengeHint) : null,
         v && signedOut.value && !onGoogle.value ? h('div', { class: 'nca-hint' }, t.signedOutHint) : null,
-        props.tools && v && v.owner === 'user' ? h('div', { class: 'nca-hint nca-muted' }, t.agentsOffHint) : null,
+        props.tools && !webhookMode.value && v && v.owner === 'user' ? h('div', { class: 'nca-hint nca-muted' }, t.agentsOffHint) : null,
         cdpMissing.value ? h('div', { class: 'nca-hint nca-warn' }, t.cdpMissing) : null,
         error.value ? h('div', { class: 'nca-hint nca-warn' }, error.value) : null,
       ]
@@ -201,3 +265,11 @@ export const CloudAgentShell = defineComponent({
     }
   },
 })
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return ''
+  }
+}

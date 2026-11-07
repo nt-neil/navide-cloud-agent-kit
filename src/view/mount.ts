@@ -1,10 +1,14 @@
 import { onAgentToolCall, viewReady } from '@navide/plugin-sdk'
 import { createApp, h } from 'vue'
 import { assertAdapterTable } from '../adapter/validate.js'
+import { isWebhookTable } from '../adapter/types.js'
 import { AdapterEngine } from '../engine/engine.js'
-import { registerAgentTools } from '../tools/agentTools.js'
+import type { SiteDriver } from '../engine/types.js'
+import { WebhookEngine } from '../engine/webhook.js'
+import { agentToolDeclarations, registerAgentTools } from '../tools/agentTools.js'
 import { CloudAgentShell } from './CloudAgentShell.js'
 import { createEngineHost, createWebClient } from './webClient.js'
+import { createWebhookConfigStore } from './webhookStore.js'
 
 export interface CloudAgentPluginConfig {
   /** Manifest id, e.g. "nt-neil.openai-dots". The tool prefix is derived from its last segment. */
@@ -19,6 +23,8 @@ export interface CloudAgentPluginConfig {
   locale?: string
   /** Serve the three agent tools. false = display-only plugin (no agentTools in the manifest). Default true. */
   tools?: boolean
+  /** Manifest view id that serves the tools. Default "main". */
+  view?: string
   /** Mount target. Default "#app". */
   el?: string | Element
 }
@@ -33,10 +39,18 @@ export function mountCloudAgentView(config: CloudAgentPluginConfig) {
   const space = config.space ?? 'main'
   const web = createWebClient()
   const host = createEngineHost(web, space)
-  const engine = new AdapterEngine(adapter, host)
+  const webhookStore = isWebhookTable(adapter) ? createWebhookConfigStore() : undefined
+  const engine: SiteDriver = isWebhookTable(adapter) ? new WebhookEngine(adapter, webhookStore!) : new AdapterEngine(adapter, host)
   const tools = config.tools !== false
+  const names = agentToolDeclarations({
+    pluginId: config.pluginId,
+    view: config.view ?? 'main',
+    siteName: adapter.site.name,
+    kind: isWebhookTable(adapter) ? 'webhook' : 'cdp',
+    replyMode: isWebhookTable(adapter) ? adapter.reply?.mode : undefined,
+  }).map((d) => d.name)
   const disposeTools = tools
-    ? registerAgentTools({ pluginId: config.pluginId, engine, onAgentToolCall: onAgentToolCall as never })
+    ? registerAgentTools({ pluginId: config.pluginId, engine, names, onAgentToolCall: onAgentToolCall as never })
     : () => undefined
   const app = createApp({
     render: () =>
@@ -50,6 +64,7 @@ export function mountCloudAgentView(config: CloudAgentPluginConfig) {
         disclosure: config.disclosure ?? '',
         locale: config.locale,
         tools,
+        webhookStore,
       }),
   })
   app.mount(config.el ?? '#app')

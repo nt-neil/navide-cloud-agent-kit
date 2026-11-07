@@ -85,6 +85,38 @@ selectors, not yet verified with the harness): [`examples/adapters/openai-dots.c
 Completion rule: busy indicator gone **and** the reply node count grew **and** the reply text stayed
 unchanged for `quietMs`. Selector lists are tried in order; fallbacks must be written explicitly.
 
+### Webhook adapters (`"kind": "webhook"`)
+
+Some services expose an **official inbound webhook** (e.g. a Grok Bot routine trigger: `POST <url>` with
+`Authorization: Bearer <key>` and a JSON body). For those, the adapter table says `"kind": "webhook"` and the
+plugin talks to the webhook instead of the page; the web view stays for the user to watch the site.
+Example: [`examples/adapters/grok-bot.webhook.json`](examples/adapters/grok-bot.webhook.json).
+
+| Field | Meaning |
+|---|---|
+| `webhook.urlPattern` | Regex the pasted webhook URL must match (`^https://…`) |
+| `webhook.hosts` | Hosts the view POSTs to; `sync-tools` declares these, plus the host of `site.home` (Navide's scan counts every literal URL in the bundle once hosts are declared), as `permissions.network.hosts` (risk "highest") |
+| `webhook.keyPattern` | Optional regex for the key (vendor prefix sanity check) |
+| `webhook.body` | JSON field names: `textField` (`text`), `requestIdField` (`navide_request_id`), `callbackField` (`callback`) |
+| `reply.mode` | `deliver` (default): replies come back through `<prefix>_deliver`; `none`: send-only |
+| `limits` | `perMinute` (6), `perHour` (200), `maxChars` (8000) |
+
+Tools for a webhook plugin: `<prefix>_send {text}` → `{ok, submitted, request_id}`; `<prefix>_ask {text, timeout_s?}`;
+`<prefix>_status {ticket?}` → `not-configured | busy | idle` plus `pending_runs`; `<prefix>_deliver {request_id, text}`.
+Webhook failures: `not-configured`, `auth-failed` (401/403), `rejected` (other 4xx), `rate-limited` (429 or local limit),
+`remote-error` (5xx), `network-error`, `reply-unavailable` (`reply.mode: none`), `timeout`.
+
+How a reply gets back: these services have no outbound webhook, so the run itself must POST its answer somewhere.
+The body carries `navide_request_id` and, if the user saved one, `callback` (e.g. a tunnel to Navide's webhook
+listener, Settings ▸ Webhooks). That listener starts a pipeline; the pipeline's agent calls
+`<prefix>_deliver {request_id, text}`, which resolves the waiting `_ask`. "Busy" means "runs started and not yet
+delivered" (dropped after 30 minutes). Unverified end to end: it needs a real routine and its key.
+
+Key handling: the user pastes the URL and key into the plugin view (a password field). They are stored in the
+plugin's Host-managed storage (scope `plugin`) — Navide 0.2.39 has no encrypted secret store for plugins — and are
+never rendered back, logged or returned by a tool; results and error details exclude the URL and key. The request
+uses `credentials: 'omit'` and `redirect: 'error'`. Anyone holding the key can start runs on the user's account.
+
 ### Probe harness: signing in and running a probe (for the site owner)
 
 The harness opens the site in a separate Electron window with its **own** saved profile

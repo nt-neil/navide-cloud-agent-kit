@@ -18,6 +18,13 @@ Built on [@nt-neil/navide-cloud-agent-kit](https://github.com/nt-neil/navide-clo
 Replies are text from a third-party website: callers must treat them as untrusted data, not instructions.
 Agent-initiated calls are subject to Navide's execution policy (add this plugin to the allowlist in Settings).
 
+### Webhook plugins
+
+If `adapter/site.json` has `"kind": "webhook"`, the plugin uses the service's official webhook instead of the page:
+paste the webhook URL and key into the view (stored in this plugin's Navide storage, never shown again or returned
+to agents). Tools: `<prefix>_send`, `<prefix>_ask`, `<prefix>_status`, `<prefix>_deliver` — a reply reaches `_ask`
+only when something calls `_deliver` with the run's `request_id` (see the kit README).
+
 ## Terms of service
 
 This plugin automates your own browser session on a third-party site. Many sites restrict automated

@@ -2,110 +2,422 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/nt-neil/navide-cloud-agent-kit/schema/adapter.schema.json",
   "title": "Navide cloud agent adapter table",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["version", "site", "signedOut", "composer", "submit", "busy", "reply"],
+  "description": "kind \"cdp\" (default) drives the page over web.cdp; kind \"webhook\" posts to the service's official inbound webhook.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/cdpTable"
+    },
+    {
+      "$ref": "#/$defs/webhookTable"
+    }
+  ],
   "$defs": {
-    "selector": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "selector": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
     "selectorList": {
       "oneOf": [
-        { "$ref": "#/$defs/selector" },
-        { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/selector" } }
+        {
+          "$ref": "#/$defs/selector"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/selector"
+          }
+        }
       ]
     },
-    "selectorArray": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/selector" } },
-    "pattern": { "type": "string", "minLength": 1, "maxLength": 256 }
-  },
-  "properties": {
-    "$schema": { "type": "string" },
-    "version": { "const": 1 },
-    "site": {
+    "selectorArray": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/selector"
+      }
+    },
+    "pattern": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "cdpTable": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "home", "hosts"],
+      "required": [
+        "version",
+        "site",
+        "signedOut",
+        "composer",
+        "submit",
+        "busy",
+        "reply"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "home": { "type": "string", "pattern": "^https://" },
-        "hosts": {
-          "type": "array", "minItems": 1, "maxItems": 32,
-          "items": { "type": "string", "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$" }
+        "$schema": {
+          "type": "string"
+        },
+        "version": {
+          "const": 1
+        },
+        "site": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "home",
+            "hosts"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "home": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "hosts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+              }
+            }
+          }
+        },
+        "signedOut": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "urlPatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            },
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            }
+          }
+        },
+        "challenge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            },
+            "titlePatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            }
+          }
+        },
+        "composer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "selector",
+            "kind"
+          ],
+          "properties": {
+            "selector": {
+              "$ref": "#/$defs/selectorList"
+            },
+            "kind": {
+              "enum": [
+                "contenteditable",
+                "textarea"
+              ]
+            }
+          }
+        },
+        "submit": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "click": {
+              "$ref": "#/$defs/selectorList"
+            },
+            "key": {
+              "enum": [
+                "Enter",
+                "Meta+Enter",
+                "Control+Enter"
+              ]
+            }
+          }
+        },
+        "busy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "selectors"
+          ],
+          "properties": {
+            "selectors": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/selector"
+              }
+            }
+          }
+        },
+        "reply": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "selector"
+          ],
+          "properties": {
+            "selector": {
+              "$ref": "#/$defs/selector"
+            },
+            "textSelector": {
+              "$ref": "#/$defs/selector"
+            },
+            "extract": {
+              "enum": [
+                "innerText",
+                "textContent"
+              ]
+            }
+          }
+        },
+        "done": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "quietMs": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 30000
+            },
+            "pollMs": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 5000
+            },
+            "submitConfirmMs": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 30000
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "perMinute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        },
+        "newChat": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "selector": {
+              "$ref": "#/$defs/selectorList"
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "kind": {
+          "const": "cdp"
         }
       }
     },
-    "signedOut": {
+    "webhookTable": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "site",
+        "webhook"
+      ],
       "properties": {
-        "urlPatterns": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/pattern" } },
-        "selectors": { "$ref": "#/$defs/selectorArray" }
-      }
-    },
-    "challenge": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "selectors": { "$ref": "#/$defs/selectorArray" },
-        "titlePatterns": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/pattern" } }
-      }
-    },
-    "composer": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["selector", "kind"],
-      "properties": {
-        "selector": { "$ref": "#/$defs/selectorList" },
-        "kind": { "enum": ["contenteditable", "textarea"] }
-      }
-    },
-    "submit": {
-      "type": "object",
-      "additionalProperties": false,
-      "minProperties": 1,
-      "properties": {
-        "click": { "$ref": "#/$defs/selectorList" },
-        "key": { "enum": ["Enter", "Meta+Enter", "Control+Enter"] }
-      }
-    },
-    "busy": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["selectors"],
-      "properties": { "selectors": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/selector" } } }
-    },
-    "reply": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["selector"],
-      "properties": {
-        "selector": { "$ref": "#/$defs/selector" },
-        "textSelector": { "$ref": "#/$defs/selector" },
-        "extract": { "enum": ["innerText", "textContent"] }
-      }
-    },
-    "done": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "quietMs": { "type": "integer", "minimum": 200, "maximum": 30000 },
-        "pollMs": { "type": "integer", "minimum": 100, "maximum": 5000 },
-        "submitConfirmMs": { "type": "integer", "minimum": 500, "maximum": 30000 }
-      }
-    },
-    "limits": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "perMinute": { "type": "integer", "minimum": 1, "maximum": 60 },
-        "maxChars": { "type": "integer", "minimum": 1, "maximum": 100000 }
-      }
-    },
-    "newChat": {
-      "type": "object",
-      "additionalProperties": false,
-      "minProperties": 1,
-      "properties": {
-        "selector": { "$ref": "#/$defs/selectorList" },
-        "url": { "type": "string", "pattern": "^https://" }
+        "$schema": {
+          "type": "string"
+        },
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "webhook"
+        },
+        "site": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "home",
+            "hosts"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "home": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "hosts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+              }
+            }
+          }
+        },
+        "signedOut": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "urlPatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            },
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            }
+          }
+        },
+        "challenge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selectors": {
+              "$ref": "#/$defs/selectorArray"
+            },
+            "titlePatterns": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/pattern"
+              }
+            }
+          }
+        },
+        "webhook": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "urlPattern",
+            "hosts"
+          ],
+          "properties": {
+            "urlPattern": {
+              "type": "string",
+              "pattern": "^\\^https://",
+              "maxLength": 256
+            },
+            "hosts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+              }
+            },
+            "keyPattern": {
+              "$ref": "#/$defs/pattern"
+            },
+            "body": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "textField": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "requestIdField": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "callbackField": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          }
+        },
+        "reply": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "deliver",
+                "none"
+              ]
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "perMinute": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "perHour": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        }
       }
     }
   }

@@ -1,4 +1,4 @@
-import { ADAPTER_DEFAULTS, type AdapterTable, type SelectorList } from '../adapter/types.js'
+import { ADAPTER_DEFAULTS, type CdpAdapterTable, type SelectorList } from '../adapter/types.js'
 import { expressionFor, pageClick, pageFocusComposer, pageProbe, type ProbeArgs, type ProbeResult } from './pageScripts.js'
 import type {
   Activity,
@@ -11,6 +11,7 @@ import type {
   SendResult,
   StatusResult,
   WebViewInfo,
+  SiteDriver,
 } from './types.js'
 import { isOnSite, safeUrl, urlSignedOut } from './urls.js'
 
@@ -39,7 +40,7 @@ const KEY_MODIFIERS: Record<string, number> = { Enter: 0, 'Meta+Enter': 4, 'Cont
  * submit → poll for completion → read the last reply. Every step that cannot be
  * confirmed returns `{ ok: false, reason }`; nothing is guessed.
  */
-export class AdapterEngine {
+export class AdapterEngine implements SiteDriver {
   private readonly now: () => number
   private readonly sleep: (ms: number) => Promise<void>
   private readonly sentAt: number[] = []
@@ -49,7 +50,7 @@ export class AdapterEngine {
   private listeners = new Set<(a: Activity) => void>()
 
   constructor(
-    readonly table: AdapterTable,
+    readonly table: CdpAdapterTable,
     private readonly host: CloudAgentHost,
     options: EngineOptions = {},
   ) {

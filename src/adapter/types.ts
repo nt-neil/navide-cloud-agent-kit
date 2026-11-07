@@ -6,10 +6,22 @@
  */
 export type SelectorList = string | string[]
 
-export interface AdapterTable {
+/** Fields every adapter kind shares: the site shown in the view and how to tell it is signed out. */
+export interface SiteInfo {
+  /** Display name, e.g. "OpenAI dots". */
+  name: string
+  /** Entry URL, loaded when the view opens. */
+  home: string
+  /** Hostnames that belong to the site (incl. its auth host). */
+  hosts: string[]
+}
+
+/** Drives the site's page over web.cdp (the default kind). */
+export interface CdpAdapterTable {
   $schema?: string
   /** Table format version. */
   version: 1
+  kind?: 'cdp'
   site: {
     /** Display name, e.g. "OpenAI dots". */
     name: string
@@ -68,6 +80,42 @@ export interface AdapterTable {
     url?: string
   }
 }
+
+/**
+ * Talks to the service through its official inbound webhook (e.g. a Grok Bot routine trigger).
+ * The user pastes the webhook URL and key into the plugin view; replies, when the service can
+ * call back, arrive through `<prefix>_deliver` (callback → Navide webhook listener → pipeline → a pane
+ * that calls the tool). The page in the view is only for the user to watch.
+ */
+export interface WebhookAdapterTable {
+  $schema?: string
+  version: 1
+  kind: 'webhook'
+  site: SiteInfo
+  signedOut?: { urlPatterns?: string[]; selectors?: string[] }
+  challenge?: { selectors?: string[]; titlePatterns?: string[] }
+  webhook: {
+    /** Regex the pasted webhook URL must match (must start with https://). */
+    urlPattern: string
+    /** Hosts the view POSTs to; declared as permissions.network.hosts. */
+    hosts: string[]
+    /** Optional regex the pasted key must match (sanity check, e.g. a vendor prefix). */
+    keyPattern?: string
+    /** JSON body field names. Defaults: text, navide_request_id, callback. */
+    body?: { textField?: string; requestIdField?: string; callbackField?: string }
+  }
+  /** "deliver": replies come back through `<prefix>_deliver`; "none": send-only (no _ask). Default "deliver". */
+  reply?: { mode: 'deliver' | 'none' }
+  limits?: {
+    perMinute?: number
+    perHour?: number
+    maxChars?: number
+  }
+}
+
+export type AdapterTable = CdpAdapterTable | WebhookAdapterTable
+
+export const isWebhookTable = (t: AdapterTable): t is WebhookAdapterTable => t.kind === 'webhook'
 
 export const ADAPTER_DEFAULTS = {
   quietMs: 1500,

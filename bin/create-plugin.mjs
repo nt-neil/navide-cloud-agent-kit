@@ -145,13 +145,29 @@ async function syncTools(dir, kit) {
   const pkgPath = join(root, 'package.json')
   const cfg = (existsSync(pkgPath) ? readJson(pkgPath).navideCloudAgent : undefined) ?? {}
   const view = cfg.view ?? 'main'
+  const webhook = adapter.kind === 'webhook'
   if (cfg.tools === false) delete manifest.contributes.agentTools
-  else manifest.contributes.agentTools = kit.agentToolDeclarations({ pluginId: manifest.id, view, siteName: adapter.site.name })
-  // The site loads in a web view, which permissions.network does not govern (it covers the plugin
-  // view's own fetch/WebSocket, risk "highest"). The shell makes no network calls, so declare none.
-  delete manifest.permissions.network
+  else {
+    manifest.contributes.agentTools = kit.agentToolDeclarations({
+      pluginId: manifest.id,
+      view,
+      siteName: adapter.site.name,
+      kind: webhook ? 'webhook' : 'cdp',
+      replyMode: webhook ? adapter.reply?.mode : undefined,
+    })
+  }
+  // permissions.network governs the plugin view's own fetch/WebSocket (risk "highest"), not the site in
+  // the web view. A CDP plugin makes no requests of its own, so it declares none; a webhook plugin's view
+  // POSTs to the service's webhook hosts, so exactly those are declared.
+  // Once a package declares hosts, Navide's scan also flags every literal URL in the bundle, including the
+  // site's entry URL that the view only hands to web.create; declare that host too so the listing is honest.
+  if (webhook && cfg.tools !== false) {
+    const homeHost = new URL(adapter.site.home).hostname
+    manifest.permissions.network = { hosts: [...new Set([...adapter.webhook.hosts, homeHost])] }
+  }
+  else delete manifest.permissions.network
   writeJson(manifestPath, manifest)
-  console.log(`sync-tools: ${cfg.tools === false ? 'no agent tools (display-only)' : manifest.contributes.agentTools.map((t) => t.name).join(', ')}`)
+  console.log(`sync-tools (${webhook ? 'webhook' : 'cdp'}): ${cfg.tools === false ? 'no agent tools (display-only)' : manifest.contributes.agentTools.map((t) => t.name).join(', ')}`)
 }
 
 const args = parseArgs(process.argv.slice(2))

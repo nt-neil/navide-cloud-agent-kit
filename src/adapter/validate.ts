@@ -32,7 +32,15 @@ export function validateAdapterTable(input: unknown): string[] {
   }
 
   if (!isObj(t)) return ['table: must be an object']
-  known(t, 'table', ['$schema', 'version', 'site', 'signedOut', 'challenge', 'composer', 'submit', 'busy', 'reply', 'done', 'limits', 'newChat'])
+  if (t.kind !== undefined && t.kind !== 'cdp' && t.kind !== 'webhook') return ['kind: must be "cdp" or "webhook"']
+  const webhook = t.kind === 'webhook'
+  known(
+    t,
+    'table',
+    webhook
+      ? ['$schema', 'version', 'kind', 'site', 'signedOut', 'challenge', 'webhook', 'reply', 'limits']
+      : ['$schema', 'version', 'kind', 'site', 'signedOut', 'challenge', 'composer', 'submit', 'busy', 'reply', 'done', 'limits', 'newChat'],
+  )
   if (t.version !== 1) fail('version', 'must be 1')
 
   if (!isObj(t.site)) fail('site', 'is required')
@@ -45,11 +53,16 @@ export function validateAdapterTable(input: unknown): string[] {
       if (typeof h === 'string' && !/^(\*\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/.test(h)) fail(`site.hosts[${i}]`, 'must be a bare hostname')
     })
   }
-  if (!isObj(t.signedOut)) fail('signedOut', 'is required')
-  else { known(t.signedOut, 'signedOut', ['urlPatterns', 'selectors']); regexes(t.signedOut.urlPatterns, 'signedOut.urlPatterns'); strArr(t.signedOut.selectors, 'signedOut.selectors') }
+  if (!isObj(t.signedOut)) {
+    if (!webhook || t.signedOut !== undefined) fail('signedOut', webhook ? 'must be an object' : 'is required')
+  } else { known(t.signedOut, 'signedOut', ['urlPatterns', 'selectors']); regexes(t.signedOut.urlPatterns, 'signedOut.urlPatterns'); strArr(t.signedOut.selectors, 'signedOut.selectors') }
   if (t.challenge !== undefined) {
     if (!isObj(t.challenge)) fail('challenge', 'must be an object')
     else { known(t.challenge, 'challenge', ['selectors', 'titlePatterns']); strArr(t.challenge.selectors, 'challenge.selectors'); regexes(t.challenge.titlePatterns, 'challenge.titlePatterns') }
+  }
+  if (webhook) {
+    validateWebhookPart(t, fail, isObj, known, strArr, str, int, regexes)
+    return errors
   }
   if (!isObj(t.composer)) fail('composer', 'is required')
   else {
@@ -89,6 +102,51 @@ export function validateAdapterTable(input: unknown): string[] {
     }
   }
   return errors
+}
+
+type Fail = (path: string, msg: string) => void
+function validateWebhookPart(
+  t: Record<string, any>,
+  fail: Fail,
+  isObj: (v: unknown) => v is Record<string, any>,
+  known: (o: Record<string, any>, path: string, keys: string[]) => void,
+  strArr: (v: unknown, path: string, min?: number, max?: number, itemMax?: number) => void,
+  str: (v: unknown, path: string, max?: number) => void,
+  int: (v: unknown, path: string, min: number, max: number) => void,
+  regexes: (v: unknown, path: string) => void,
+) {
+  const w = t.webhook
+  if (!isObj(w)) fail('webhook', 'is required')
+  else {
+    known(w, 'webhook', ['urlPattern', 'hosts', 'keyPattern', 'body'])
+    regexes([w.urlPattern], 'webhook.urlPattern')
+    if (typeof w.urlPattern === 'string' && !w.urlPattern.startsWith('^https://')) fail('webhook.urlPattern', 'must start with ^https://')
+    strArr(w.hosts, 'webhook.hosts', 1, 8, 253)
+    if (Array.isArray(w.hosts)) w.hosts.forEach((h: unknown, i: number) => {
+      if (typeof h === 'string' && !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(h)) fail(`webhook.hosts[${i}]`, 'must be a bare hostname without wildcard')
+    })
+    if (w.keyPattern !== undefined) regexes([w.keyPattern], 'webhook.keyPattern')
+    if (w.body !== undefined) {
+      if (!isObj(w.body)) fail('webhook.body', 'must be an object')
+      else {
+        known(w.body, 'webhook.body', ['textField', 'requestIdField', 'callbackField'])
+        for (const k of ['textField', 'requestIdField', 'callbackField']) if (w.body[k] !== undefined) str(w.body[k], `webhook.body.${k}`, 64)
+      }
+    }
+  }
+  if (t.reply !== undefined) {
+    if (!isObj(t.reply) || (t.reply.mode !== 'deliver' && t.reply.mode !== 'none')) fail('reply.mode', 'must be deliver or none')
+    else known(t.reply, 'reply', ['mode'])
+  }
+  if (t.limits !== undefined) {
+    if (!isObj(t.limits)) fail('limits', 'must be an object')
+    else {
+      known(t.limits, 'limits', ['perMinute', 'perHour', 'maxChars'])
+      int(t.limits.perMinute, 'limits.perMinute', 1, 60)
+      int(t.limits.perHour, 'limits.perHour', 1, 3600)
+      int(t.limits.maxChars, 'limits.maxChars', 1, 100000)
+    }
+  }
 }
 
 export function assertAdapterTable(input: unknown): AdapterTable {

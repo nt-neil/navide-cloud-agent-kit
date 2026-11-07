@@ -2,6 +2,7 @@ export * from './engine/index.js'
 export { CloudAgentShell } from './view/CloudAgentShell.js'
 export { mountCloudAgentView, type CloudAgentPluginConfig } from './view/mount.js'
 export { createWebClient, createEngineHost, type WebClient } from './view/webClient.js'
+export { createWebhookConfigStore } from './view/webhookStore.js'
 export { stringsFor, type ShellStrings } from './view/strings.js'
 export {
   agentToolDeclarations,
@@ -14,4 +15,5 @@ export {
   type RegisterOptions,
   TOOL_PREFIX_PATTERN,
   type AgentToolDeclaration,
+  type DeclarationOptions,
 } from './tools/agentTools.js'

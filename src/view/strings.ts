@@ -23,6 +23,16 @@ export interface ShellStrings {
   lastReply: (time: string) => string
   waitingForCalls: string
   agentsOffHint: string
+  webhookMissing: string
+  runsPending: (n: number) => string
+  webhookIntro: string
+  webhookUrl: string
+  webhookKey: string
+  webhookCallback: string
+  webhookSave: string
+  webhookSaved: (host: string) => string
+  webhookReplace: string
+  webhookRemove: string
 }
 
 const en: ShellStrings = {
@@ -50,6 +60,16 @@ const en: ShellStrings = {
   lastReply: (t) => `Last reply ${t}`,
   waitingForCalls: 'Waiting for tool calls',
   agentsOffHint: 'Agent tools return "user-in-control" until you click "Let agents use this".',
+  webhookMissing: 'Webhook not set',
+  runsPending: (n) => `${n} run(s) awaiting reply`,
+  webhookIntro: 'Paste the webhook URL and key from the service. They stay in this plugin\'s Navide storage, are never shown again and are never returned to agents. Anyone with the key can start runs on your account.',
+  webhookUrl: 'Webhook URL',
+  webhookKey: 'Key',
+  webhookCallback: 'Callback URL for replies (optional)',
+  webhookSave: 'Save',
+  webhookSaved: (host) => `Webhook saved (${host}). The key is stored and hidden.`,
+  webhookReplace: 'Replace',
+  webhookRemove: 'Remove key',
 }
 
 const zhTW: ShellStrings = {
@@ -77,6 +97,16 @@ const zhTW: ShellStrings = {
   lastReply: (t) => `上次回覆 ${t}`,
   waitingForCalls: '等待工具呼叫',
   agentsOffHint: '按「交給 agent 使用」之前，agent 工具一律回 user-in-control。',
+  webhookMissing: '尚未設定 webhook',
+  runsPending: (n) => `${n} 個任務等待回覆`,
+  webhookIntro: '貼上服務提供的 webhook 網址與金鑰。它們只存在這個外掛的 Navide 儲存區，之後不會再顯示，也不會回傳給任何 agent。拿到金鑰的人都能用你的帳號啟動任務。',
+  webhookUrl: 'Webhook 網址',
+  webhookKey: '金鑰',
+  webhookCallback: '回覆的回呼網址（選填）',
+  webhookSave: '儲存',
+  webhookSaved: (host) => `已儲存 webhook（${host}），金鑰已隱藏。`,
+  webhookReplace: '更換',
+  webhookRemove: '移除金鑰',
 }
 
 export function stringsFor(locale?: string): ShellStrings {

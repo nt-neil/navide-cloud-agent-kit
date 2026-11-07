@@ -40,6 +40,12 @@ export type FailReason =
   | 'cdp-denied'
   | 'policy-denied'
   | 'off-site'
+  | 'not-configured'
+  | 'auth-failed'
+  | 'rejected'
+  | 'remote-error'
+  | 'network-error'
+  | 'reply-unavailable'
   | 'error'
 
 export interface Failure {
@@ -49,7 +55,7 @@ export interface Failure {
   detail?: string
 }
 
-export type AgentState = 'idle' | 'busy' | 'signed-out' | 'not-open' | 'user-in-control' | 'challenge' | 'unknown'
+export type AgentState = 'idle' | 'busy' | 'signed-out' | 'not-open' | 'user-in-control' | 'challenge' | 'not-configured' | 'unknown'
 
 export interface StatusResult {
   ok: true
@@ -58,6 +64,8 @@ export interface StatusResult {
   url: string
   last_reply_at?: string
   detail?: string
+  /** Webhook adapters: runs sent and not yet answered through <prefix>_deliver. */
+  pending_runs?: number
 }
 
 export interface SendInput {
@@ -66,7 +74,7 @@ export interface SendInput {
   open?: boolean
 }
 
-export type SendResult = { ok: true; submitted: true; thread_url: string } | (Failure & { submitted: false })
+export type SendResult = { ok: true; submitted: true; thread_url?: string; request_id?: string } | (Failure & { submitted: false })
 
 export interface AskInput {
   text: string
@@ -77,9 +85,23 @@ export interface AskInput {
 }
 
 export type AskResult =
-  | { ok: true; text: string; elapsed_ms: number; thread_url: string }
-  | (Failure & { text?: string; partial?: boolean; elapsed_ms?: number })
+  | { ok: true; text: string; elapsed_ms: number; thread_url?: string; request_id?: string }
+  | (Failure & { text?: string; partial?: boolean; elapsed_ms?: number; request_id?: string })
 
 export type Activity =
   | { phase: 'idle'; lastReplyAt?: number }
   | { phase: 'sending' | 'waiting'; tool: 'send' | 'ask'; startedAt: number }
+
+/** What the agent tools and the view shell need from a site, whatever drives it (CDP or webhook). */
+export interface SiteDriver {
+  /** True while a call holds the site (or, for webhooks, while runs await a reply). */
+  readonly busy: boolean
+  /** Reply text received so far by the running ask. */
+  readonly partial: string
+  status(): Promise<StatusResult>
+  send(input: SendInput): Promise<SendResult>
+  ask(input: AskInput): Promise<AskResult>
+  onActivity(listener: (a: Activity) => void): () => void
+  /** Webhook adapters only: hand back a reply that arrived out of band. */
+  deliver?(requestId: string, text: string): { ok: boolean; reason?: string; waiting?: boolean }
+}
