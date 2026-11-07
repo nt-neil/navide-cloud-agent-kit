@@ -1,0 +1,26 @@
+{
+  "name": "{{PUBLISHER}}-{{SLUG}}-navide-plugin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "navide-cloud-agent-kit sync-tools . && vite build && node scripts/stage-package.mjs",
+    "check": "node scripts/check.mjs",
+    "package": "node scripts/check.mjs --package",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "probe": "node node_modules/@nt-neil/navide-cloud-agent-kit/devtools/run-probe.mjs --adapter adapter/site.json",
+    "probe:login": "node node_modules/@nt-neil/navide-cloud-agent-kit/devtools/run-probe.mjs --adapter adapter/site.json --login",
+    "probe:ping": "node node_modules/@nt-neil/navide-cloud-agent-kit/devtools/run-probe.mjs --adapter adapter/site.json --ping"
+  },
+  "dependencies": {
+    "@navide/plugin-sdk": "{{SDK_DEP}}",
+    "@nt-neil/navide-cloud-agent-kit": "{{KIT_DEP}}",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@navide/plugin-contracts": "{{CONTRACTS_DEP}}",
+    "typescript": "^5.9.0",
+    "vite": "^6.4.4",
+    "vitest": "^3.2.7"
+  }
+}

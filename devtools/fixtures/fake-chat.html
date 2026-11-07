@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fake Chat</title></head>
+<body>
+<main id="log"></main>
+<div id="prompt" contenteditable="true" tabindex="0" style="border:1px solid #888;min-height:2em"></div>
+<button data-testid="send">Send</button>
+<script>
+  const log = document.getElementById('log'), prompt = document.getElementById('prompt')
+  function send() {
+    const text = prompt.textContent.trim(); if (!text) return
+    prompt.textContent = ''
+    const u = document.createElement('div'); u.dataset.role = 'user'; u.textContent = text; log.append(u)
+    const stop = document.createElement('button'); stop.dataset.testid = 'stop'; stop.textContent = 'Stop'; document.body.append(stop)
+    const a = document.createElement('div'); a.dataset.role = 'assistant'; log.append(a)
+    const words = ['pong', ' (fake', ' reply)']; let i = 0
+    const t = setInterval(() => { if (i < words.length) a.textContent += words[i++]; else { clearInterval(t); stop.remove() } }, 300)
+  }
+  document.querySelector('[data-testid=send]').addEventListener('click', send)
+</script>
+</body></html>

@@ -1,0 +1,28 @@
+/* @nt-neil/navide-cloud-agent-kit view shell. Uses Navide theme tokens when present. */
+html, body, #app { height: 100%; margin: 0; }
+.nca-shell { display: flex; flex-direction: column; height: 100%; font: 12px/1.4 system-ui, sans-serif;
+  color: var(--nav-color-text, #1f2328); background: var(--nav-color-bg, #fff); }
+.nca-title { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--nav-color-border, #d0d7de); flex-wrap: wrap; }
+.nca-site { font-weight: 600; }
+.nca-url { color: var(--nav-color-text-muted, #656d76); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+.nca-spacer { flex: 1; }
+.nca-badge { padding: 1px 6px; border-radius: 8px; font-size: 11px; background: #eaeef2; }
+.nca-ok { background: #dafbe1; color: #1a7f37; }
+.nca-warn { background: #fff8c5; color: #9a6700; }
+.nca-busy { background: #ddf4ff; color: #0969da; }
+.nca-muted { color: var(--nav-color-text-muted, #656d76); }
+.nca-btn { font: inherit; padding: 2px 8px; border: 1px solid var(--nav-color-border, #d0d7de); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+.nca-btn.primary { background: #0969da; border-color: #0969da; color: #fff; }
+.nca-btn.danger { color: #cf222e; }
+.nca-btn.icon { padding: 2px 6px; }
+.nca-hint { padding: 4px 8px; border-bottom: 1px solid var(--nav-color-border, #d0d7de); display: flex; gap: 8px; align-items: center; }
+.nca-hint.nca-warn { background: #fff8c5; }
+.nca-slot { flex: 1; min-height: 120px; position: relative; }
+.nca-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 8px; padding: 16px; text-align: center; }
+.nca-disclosure { color: var(--nav-color-text-muted, #656d76); max-width: 420px; }
+.nca-footer { display: flex; gap: 8px; padding: 4px 8px; border-top: 1px solid var(--nav-color-border, #d0d7de); color: var(--nav-color-text-muted, #656d76); }
+@media (prefers-color-scheme: dark) {
+  .nca-shell { color: var(--nav-color-text, #e6edf3); background: var(--nav-color-bg, #0d1117); }
+  .nca-badge { background: #30363d; }
+  .nca-hint.nca-warn, .nca-warn { background: #3b2e00; color: #e3b341; }
+}

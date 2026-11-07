@@ -1,0 +1,40 @@
+{
+  "name": "@nt-neil/navide-cloud-agent-kit",
+  "version": "0.1.0",
+  "description": "Shared base for Navide plugins that drive a cloud agent website: a Vue view shell, a selector-table adapter engine over web.cdp, standard agent tools, a probe harness and a plugin template.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./engine": { "types": "./dist/engine/index.d.ts", "import": "./dist/engine/index.js" },
+    "./styles.css": "./dist/styles.css",
+    "./adapter.schema.json": "./schema/adapter.schema.json"
+  },
+  "bin": { "navide-cloud-agent-kit": "bin/create-plugin.mjs" },
+  "files": ["dist", "schema", "bin", "template", "examples", "devtools/run-probe.mjs", "devtools/probe", "devtools/fixtures", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "probe": "node devtools/run-probe.mjs"
+  },
+  "peerDependencies": {
+    "@navide/plugin-sdk": "^1.0.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@navide/plugin-contracts": "file:/Users/neillu/Desktop/Agent-Team/.agent-team/worktrees/integration-0239/packages/plugin-contracts",
+    "@navide/plugin-sdk": "file:/Users/neillu/Desktop/Agent-Team/.agent-team/worktrees/integration-0239/packages/plugin-sdk",
+    "ajv": "^8.17.1",
+    "jsdom": "^25.0.1",
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.7",
+    "vue": "^3.5.13"
+  }
+}

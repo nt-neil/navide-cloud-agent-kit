@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/adapter.schema.json",
+  "version": 1,
+  "site": { "name": "Example Agent", "home": "https://agent.example.com/", "hosts": ["agent.example.com"] },
+  "signedOut": { "urlPatterns": ["/login"], "selectors": [] },
+  "composer": { "selector": ["textarea"], "kind": "textarea" },
+  "submit": { "key": "Enter" },
+  "busy": { "selectors": ["[aria-busy=\"true\"]"] },
+  "reply": { "selector": "[data-role=\"assistant\"]" }
+}

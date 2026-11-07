@@ -1,0 +1,14 @@
+export * from './engine/index.js'
+export { CloudAgentShell } from './view/CloudAgentShell.js'
+export { mountCloudAgentView, type CloudAgentPluginConfig } from './view/mount.js'
+export { createWebClient, createEngineHost, type WebClient } from './view/webClient.js'
+export { stringsFor, type ShellStrings } from './view/strings.js'
+export {
+  agentToolDeclarations,
+  registerAgentTools,
+  deriveToolPrefix,
+  pickResult,
+  ASK_MAX_TIMEOUT_S,
+  TOOL_PREFIX_PATTERN,
+  type AgentToolDeclaration,
+} from './tools/agentTools.js'

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 2,
+  "apiVersion": "^1.3.0",
+  "id": "{{ID}}",
+  "name": "{{NAME}}",
+  "version": "0.1.0",
+  "publisher": "{{PUBLISHER}}",
+  "engines": { "navide": ">=0.2.39" },
+  "permissions": {
+    "system": ["web"]
+  },
+  "marketplace": {
+    "description": "{{DISCLOSURE}}",
+    "license": "MIT"
+  },
+  "contributes": {
+    "views": [{ "id": "main", "kind": "custom", "location": "left", "title": "{{NAME}}", "entry": "frontend/main/index.html" }],
+    "commands": [{ "id": "{{ID}}.open", "title": "Open {{NAME}}", "run": { "view": "main" } }],
+    "statusBar": [{ "command": "{{ID}}.open", "text": "{{NAME}}", "tooltip": "{{NAME}}: open the view" }]
+  }
+}

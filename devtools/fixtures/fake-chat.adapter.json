@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/adapter.schema.json",
+  "version": 1,
+  "site": { "name": "Fake Chat", "home": "https://fake-chat.invalid/", "hosts": ["fake-chat.invalid"] },
+  "signedOut": { "selectors": ["[data-testid=\"login-button\"]"] },
+  "composer": { "selector": "#prompt", "kind": "contenteditable" },
+  "submit": { "click": "button[data-testid=\"send\"]" },
+  "busy": { "selectors": ["button[data-testid=\"stop\"]"] },
+  "reply": { "selector": "[data-role=\"assistant\"]" },
+  "done": { "quietMs": 800, "pollMs": 200 }
+}

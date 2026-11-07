@@ -1,0 +1,13 @@
+{
+  "$schema": "../../schema/adapter.schema.json",
+  "version": 1,
+  "site": { "name": "OpenAI dots", "home": "https://chatgpt.com/", "hosts": ["chatgpt.com", "openai.com", "auth.openai.com"] },
+  "signedOut": { "urlPatterns": ["/auth/", "^https://auth\\.openai\\.com/"], "selectors": ["[data-testid=\"login-button\"]"] },
+  "composer": { "selector": "#prompt-textarea", "kind": "contenteditable" },
+  "submit": { "click": "button[data-testid=\"send-button\"]", "key": "Enter" },
+  "busy": { "selectors": ["button[data-testid=\"stop-button\"]"] },
+  "reply": { "selector": "[data-message-author-role=\"assistant\"]", "extract": "innerText" },
+  "done": { "quietMs": 1500, "pollMs": 500 },
+  "limits": { "perMinute": 6, "maxChars": 8000 },
+  "newChat": { "url": "https://chatgpt.com/" }
+}
