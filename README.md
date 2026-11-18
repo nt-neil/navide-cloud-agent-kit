@@ -268,17 +268,15 @@ npm run build      # tsc → dist/ (+ styles.css)
 npm test           # vitest: engine against a jsdom fake site, tools vs. the Host validator, schema vs. validator
 ```
 
-### Local SDK links (temporary)
+### Vendored SDK tarballs (temporary)
 
-`@navide/plugin-sdk` and `@navide/plugin-contracts` 1.x are not on npm yet. `package.json` links them with `file:` to
-a local build of the Navide 0.2.39 integration branch at `5536fa09e` (the first commit with the `secrets` capability),
-exported with `git archive` to `~/Desktop/navide-sdk-snapshots/0239-5536fa09e/` and built with `tsc` — outside every
-repo, so the shared integration worktree's own (stale) `dist/` is not touched. `create` copies the same specs into new
-plugins. To refresh: export the two packages at a newer commit to a new snapshot folder, run
-`tsc -p packages/plugin-contracts/tsconfig.json && tsc -p packages/plugin-sdk/tsconfig.build.json` there, and point the specs at it.
-Once 1.x is published, replace the `file:` specs with `^1.0.0` here and pass `--sdk ^1.0.0 --contracts ^1.0.0
---kit ^0.1.0` to `create` (or edit the plugin's `package.json`). The template's `check.mjs` runs the CLI with
-`--preserve-symlinks` so a linked SDK validates against the linked contracts.
+`@navide/plugin-sdk` and `@navide/plugin-contracts` 1.x are not on npm yet. They are vendored as `npm pack`
+tarballs in `vendor/` and referenced as `file:vendor/<name>-1.0.0.tgz`, so a fresh clone builds on any machine.
+The current tarballs are built from Navide `main` at `699326820` (sha256 in `vendor/SOURCE.txt`): the two packages
+exported with `git archive`, built with `tsc -p packages/plugin-contracts/tsconfig.json && tsc -p
+packages/plugin-sdk/tsconfig.build.json`, then `npm pack`. `create` copies `vendor/` into new plugins with the same
+specs. To refresh, repeat that at a newer commit, replace the tarballs and update `SOURCE.txt`.
+Once 1.x is published, replace the `file:` specs with `^1.0.0` here and in each plugin and delete `vendor/`.
 
 ## License
 

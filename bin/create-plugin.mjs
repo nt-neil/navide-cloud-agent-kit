@@ -56,7 +56,7 @@ function writeJson(path, value) {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`)
 }
 
-/** Dependency specs: explicit flag, else whatever the kit itself builds against (local file: links until npm 1.x ships). */
+/** Dependency specs: explicit flag, else whatever the kit itself builds against (vendored tarballs until npm 1.x ships). */
 function depSpecs(args) {
   const kitPkg = readJson(join(kitRoot, 'package.json'))
   const dev = kitPkg.devDependencies ?? {}
@@ -96,6 +96,11 @@ async function create(args) {
   if (disclosure.length > 280 || /[<>\r\n]/.test(disclosure)) die('--disclosure must be one line, ≤280 chars, without < or >')
 
   const deps = depSpecs(args)
+  // The SDK is not on npm yet: the kit builds against tarballs in vendor/, so a
+  // plugin that inherits those `file:vendor/…` specs needs the same tarballs.
+  if ([deps.sdk, deps.contracts].some((s) => s.startsWith('file:vendor/'))) {
+    cpSync(join(kitRoot, 'vendor'), join(target, 'vendor'), { recursive: true })
+  }
   const slug = id.split('.').slice(1).join('-')
   const fill = (text) =>
     text

@@ -1,0 +1,3 @@
+Built from Navide main 699326820 (packages/plugin-contracts, packages/plugin-sdk) on 2026-11-18.
+52bdc3b38689b7676282223bede591f4ced5795711c5e9702825e80fbbc61f44  navide-plugin-contracts-1.0.0.tgz
+04c9e957c8c7e8f4ab6bab5991ce30d2e91aefdef15791e2492b913d50e45ad4  navide-plugin-sdk-1.0.0.tgz

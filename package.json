@@ -1,6 +1,6 @@
 {
   "name": "@nt-neil/navide-cloud-agent-kit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shared base for Navide plugins that drive a cloud agent website: a Vue view shell, a selector-table adapter engine over web.cdp, standard agent tools, a probe harness and a plugin template.",
   "license": "MIT",
   "type": "module",
@@ -54,8 +54,8 @@
     "vue": "^3.5.13"
   },
   "devDependencies": {
-    "@navide/plugin-contracts": "file:/Users/neillu/Desktop/navide-sdk-snapshots/0239-5536fa09e/packages/plugin-contracts",
-    "@navide/plugin-sdk": "file:/Users/neillu/Desktop/navide-sdk-snapshots/0239-5536fa09e/packages/plugin-sdk",
+    "@navide/plugin-contracts": "file:vendor/navide-plugin-contracts-1.0.0.tgz",
+    "@navide/plugin-sdk": "file:vendor/navide-plugin-sdk-1.0.0.tgz",
     "ajv": "^8.17.1",
     "jsdom": "^25.0.1",
     "@types/jsdom": "^21.1.7",
