@@ -14,8 +14,7 @@
     "license": "MIT"
   },
   "contributes": {
-    "views": [{ "id": "main", "kind": "custom", "location": "left", "title": "{{NAME}}", "entry": "frontend/main/index.html" }],
-    "commands": [{ "id": "{{ID}}.open", "title": "Open {{NAME}}", "run": { "view": "main" } }],
-    "statusBar": [{ "command": "{{ID}}.open", "text": "{{NAME}}", "tooltip": "{{NAME}}: open the view" }]
+    "views": [{ "id": "main", "kind": "custom", "location": "left", "title": "{{NAME}}", "icon": "assets/icon.png", "entry": "frontend/main/index.html" }],
+    "commands": [{ "id": "{{ID}}.open", "title": "Open {{NAME}}", "run": { "view": "main" } }]
   }
 }

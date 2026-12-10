@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 (2026-12-11)
+
+- Template: the view gets an icon (`assets/icon.png`, a single-colour glyph Navide paints in the theme's text
+  colour), so its left-sidebar tab is recognisable instead of a letter.
+- Template: no status bar item. A command cannot open a left view that is not open yet, so the item only showed
+  an error; the left-sidebar tab is the way in. `stage-package` copies `assets/`.
+- Template README says where the view is: the tab row at the top of the left sidebar.
+
 ## 1.0.0 (2026-11-18)
 
 First public release.

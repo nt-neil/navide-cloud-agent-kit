@@ -1,6 +1,6 @@
 {
   "name": "@nt-neil/navide-cloud-agent-kit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shared base for Navide plugins that drive a cloud agent website: a Vue view shell, a selector-table adapter engine over web.cdp, standard agent tools, a probe harness and a plugin template.",
   "license": "MIT",
   "type": "module",

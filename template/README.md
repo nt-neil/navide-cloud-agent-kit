@@ -5,7 +5,8 @@ Built on [@nt-neil/navide-cloud-agent-kit](https://github.com/nt-neil/navide-clo
 
 ## What it does
 
-- Opens the site in a left-side Navide view after you click **Open** (nothing loads before that).
+- Adds a **{{NAME}}** tab to the row of tabs at the top of Navide's left sidebar. Click the tab, then
+  **Open**: the site loads only after that.
 - You sign in yourself, inside the view. The plugin never sees, stores or types your credentials.
 - When agent tools are enabled and you click **Let agents use this**, other Navide agents can call:
   - `<prefix>_send {text, new_thread?, open?}` — submit a message, don't wait.

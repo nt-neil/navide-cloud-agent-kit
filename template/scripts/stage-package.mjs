@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Assemble dist/package: the built view (vite), the static entry, the manifest and
-// the README. Writes artifact-files.json (the exact package contents) and, last,
+// Assemble dist/package: the built view (vite), the static entry, the view icon, the
+// manifest and the README. Writes artifact-files.json (the exact package contents) and, last,
 // .navide-build-complete, which tells a Developer Mode folder load the build is whole.
 import { cpSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -13,6 +13,7 @@ mkdirSync(join(packageRoot, 'frontend', 'main'), { recursive: true })
 cpSync(join(projectRoot, 'manifest.json'), join(packageRoot, 'manifest.json'))
 cpSync(join(projectRoot, 'README.md'), join(packageRoot, 'README.md'))
 cpSync(join(projectRoot, 'frontend', 'main', 'index.html'), join(packageRoot, 'frontend', 'main', 'index.html'))
+cpSync(join(projectRoot, 'assets'), join(packageRoot, 'assets'), { recursive: true })
 
 function walk(dir) {
   const out = []
